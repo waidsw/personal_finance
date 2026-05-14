@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1080">
+  <title>Personal Finance · v1 高保真原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* index 页不带左侧导航，主区域居中 */
+    .standalone {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 32px 64px;
+    }
+    .standalone-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .standalone-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .standalone-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .standalone-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin: 0 0 32px;
+      max-width: 700px;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+  </style>
+</head>
+<body>
+  <div class="standalone">
+    <header class="standalone-header">
+      <span class="standalone-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l4-4 4 4 6-6 4 4"/><path d="M3 20h18"/></svg>
+      </span>
+      <div>
+        <h1 class="standalone-title">Personal Finance · v1 高保真原型</h1>
+        <p class="text-secondary" style="margin-top:4px;">本地理财应用 · 5 个核心页面 · 单人本地工具</p>
+      </div>
+    </header>
+
+    <p class="standalone-sub">
+      围绕一个核心问题——<strong>"我离我的财务目标是越来越近还是越来越远"</strong>——构建的本地理财应用。所有页面为静态 HTML 高保真原型，沿用同一套设计系统（<code>styles.css</code>），桌面端优先，无 JS、无外部依赖。
+    </p>
+
+    <div class="meta-strip">
+      <span class="badge badge--green badge--dot">v1 修订版</span>
+      <span class="badge badge--gray">规格 2026-05-14</span>
+      <span class="badge badge--blue">5 页面</span>
+      <span class="badge badge--purple">本地 SQLite</span>
+    </div>
+
+    <section class="index-grid">
+      <a class="index-card" href="dashboard.html">
+        <span class="index-card__icon kpi__icon--green">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        </span>
+        <div class="index-card__title">Dashboard · 资产看板</div>
+        <p class="index-card__desc">状态徽章 + 核心 KPI + 净资产趋势 + 目标进度 + 资产结构，5 张卡片回答"在不在轨"。</p>
+      </a>
+
+      <a class="index-card" href="accounts.html">
+        <span class="index-card__icon kpi__icon--blue">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+        </span>
+        <div class="index-card__title">Accounts · 账户管理</div>
+        <p class="index-card__desc">资产 / 负债账户列表，新增账户与更新余额入口。每次余额更新自动生成快照。</p>
+      </a>
+
+      <a class="index-card" href="transactions.html">
+        <span class="index-card__icon kpi__icon--purple">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l-3-3"/><path d="M20 17H8l3 3"/></svg>
+        </span>
+        <div class="index-card__title">Transactions · 流水记录</div>
+        <p class="index-card__desc">4 种流水类型：收入 / 支出 / 投资收益 / 转账。仅作信息记录，不进入任何统计指标。</p>
+      </a>
+
+      <a class="index-card" href="goals.html">
+        <span class="index-card__icon kpi__icon--amber">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        </span>
+        <div class="index-card__title">Goals · 资产目标</div>
+        <p class="index-card__desc">主目标卡片、目标曲线、当前差距、达成预测、阶段里程碑（含半程强调）。</p>
+      </a>
+
+      <a class="index-card" href="settings.html">
+        <span class="index-card__icon kpi__icon--red">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </span>
+        <div class="index-card__title">Settings · 设置</div>
+        <p class="index-card__desc">统计偏好、资产类别管理、本地 SQLite 路径与 CSV 导出、应用信息。</p>
+      </a>
+    </section>
+
+    <hr class="divider" style="margin: 40px 0;">
+
+    <!-- ===== 按钮点击态原型（弹窗 / 浮层） ===== -->
+    <section style="margin-bottom: 40px;">
+      <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px;">
+        <h2 style="font-size:18px; font-weight:600; letter-spacing:-0.01em;">按钮点击态原型</h2>
+        <span class="text-tertiary" style="font-size:12px;">10 个弹窗 / 浮层 · 仅展示按钮触发后的状态</span>
+      </div>
+      <p class="text-secondary" style="font-size:13px; margin-bottom:20px;">
+        每个状态页都包含完整的页面上下文（左侧导航 + 顶部页头 + 主体虚化），让你看清"在哪个页面上弹出"。
+      </p>
+
+      <!-- Dashboard 类 -->
+      <h3 style="font-size:13px; font-weight:600; color:var(--text-secondary); margin: 16px 0 10px; letter-spacing:0.02em; text-transform:uppercase;">Dashboard 看板</h3>
+      <div class="index-grid">
+        <a class="index-card" href="states/dashboard-month-picker.html">
+          <span class="index-card__icon kpi__icon--green">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg>
+          </span>
+          <div class="index-card__title">月份选择浮层</div>
+          <p class="index-card__desc">点击顶部"2026 年 5 月"字段，弹出月份网格，可切换年份，未来月份灰显不可选。</p>
+        </a>
+
+        <a class="index-card" href="states/dashboard-update-balance.html">
+          <span class="index-card__icon kpi__icon--green">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </span>
+          <div class="index-card__title">更新余额 · 选择账户</div>
+          <p class="index-card__desc">点击 Dashboard"更新余额"主按钮，先列出所有未归档账户由用户选择。</p>
+        </a>
+      </div>
+
+      <!-- Accounts 类 -->
+      <h3 style="font-size:13px; font-weight:600; color:var(--text-secondary); margin: 24px 0 10px; letter-spacing:0.02em; text-transform:uppercase;">Accounts 账户</h3>
+      <div class="index-grid">
+        <a class="index-card" href="states/accounts-new.html">
+          <span class="index-card__icon kpi__icon--blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </span>
+          <div class="index-card__title">新增账户</div>
+          <p class="index-card__desc">账户名 / 类别 / 类型预览 / 初始余额 / 余额日期 / 备注；保存同时生成初始余额快照。</p>
+        </a>
+
+        <a class="index-card" href="states/accounts-update-balance.html">
+          <span class="index-card__icon kpi__icon--blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+          </span>
+          <div class="index-card__title">更新余额（招商银行卡）</div>
+          <p class="index-card__desc">表单 + 右侧近 6 次快照历史，保存时生成新快照。</p>
+        </a>
+
+        <a class="index-card" href="states/accounts-edit.html">
+          <span class="index-card__icon kpi__icon--blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </span>
+          <div class="index-card__title">编辑账户（信用卡）</div>
+          <p class="index-card__desc">修改名称 / 类别 / 备注，左下角提供"归档账户"危险次按钮。</p>
+        </a>
+
+        <a class="index-card" href="states/accounts-archive-confirm.html">
+          <span class="index-card__icon kpi__icon--amber">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/></svg>
+          </span>
+          <div class="index-card__title">归档确认</div>
+          <p class="index-card__desc">二次确认弹窗，显示账户余额、关联流水/快照数量与归档后影响。</p>
+        </a>
+      </div>
+
+      <!-- Transactions 类 -->
+      <h3 style="font-size:13px; font-weight:600; color:var(--text-secondary); margin: 24px 0 10px; letter-spacing:0.02em; text-transform:uppercase;">Transactions 流水</h3>
+      <div class="index-grid">
+        <a class="index-card" href="states/transactions-edit-income.html">
+          <span class="index-card__icon kpi__icon--purple">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><polyline points="6 11 12 17 18 11"/></svg>
+          </span>
+          <div class="index-card__title">编辑流水 · 收入</div>
+          <p class="index-card__desc">单账户事件字段：金额 / 日期 / 账户 / 备注；左下角"删除流水"。</p>
+        </a>
+
+        <a class="index-card" href="states/transactions-edit-transfer.html">
+          <span class="index-card__icon kpi__icon--purple">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l-3-3"/><path d="M20 17H8l3 3"/></svg>
+          </span>
+          <div class="index-card__title">编辑流水 · 转账</div>
+          <p class="index-card__desc">双账户字段：来源账户 / 目标账户必须不同；其余同收入弹窗。</p>
+        </a>
+
+        <a class="index-card" href="states/transactions-delete-confirm.html">
+          <span class="index-card__icon kpi__icon--red">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          </span>
+          <div class="index-card__title">删除流水确认</div>
+          <p class="index-card__desc">摘要展示日期 / 类型 / 金额 / 账户 / 备注，提醒"删除不影响净资产"。</p>
+        </a>
+
+        <a class="index-card" href="states/transactions-export.html">
+          <span class="index-card__icon kpi__icon--purple">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <div class="index-card__title">导出 CSV</div>
+          <p class="index-card__desc">五张表复选框列表（默认全选），导出到 ~/Downloads 的日期子目录。</p>
+        </a>
+      </div>
+    </section>
+
+    <hr class="divider" style="margin: 40px 0;">
+
+    <section style="font-size:13px; color:var(--text-secondary); line-height:1.7;">
+      <p><strong style="color:var(--text-primary);">设计基准</strong></p>
+      <ul style="list-style:disc; padding-left:20px; margin-top:8px;">
+        <li>左侧固定导航 5 项：Dashboard / Accounts / Transactions / Goals / Settings</li>
+        <li>无周期切换控件，统一月视图，趋势固定近 12 个月</li>
+        <li>白色卡片、浅灰背景、克制边框、8px 圆角</li>
+        <li>状态色：绿色 = 增长 / 在轨，黄色 = 略有偏离，红色 = 明显偏离 / 负债</li>
+        <li>不引入 JS、外部库、网络字体或图标库；所有 icon 与趋势图均为 inline SVG</li>
+        <li>数据均为虚构示意，统一基准日期 2026-05-14</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

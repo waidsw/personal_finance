@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>设置 · Personal Finance</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <span class="sidebar__brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l4-4 4 4 6-6 4 4"/><path d="M3 20h18"/></svg>
+        </span>
+        <span class="sidebar__brand-name">Personal Finance</span>
+      </div>
+
+      <nav class="sidebar__nav">
+        <a href="dashboard.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          看板
+        </a>
+        <a href="accounts.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+          账户
+        </a>
+        <a href="transactions.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l-3-3"/><path d="M20 17H8l3 3"/></svg>
+          流水
+        </a>
+        <a href="goals.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          目标
+        </a>
+        <a href="settings.html" class="sidebar__link is-active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          设置
+        </a>
+      </nav>
+
+      <div class="sidebar__footer">
+        <strong>本地数据库</strong>
+        <span>SQLite · 128 MB</span>
+        <span style="margin-top:6px">v0.1.0</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <div>
+          <h1 class="page-header__title">设置</h1>
+          <p class="page-header__subtitle">统计偏好、资产类别管理、本地数据导出与应用信息</p>
+        </div>
+      </header>
+
+      <div class="grid grid--2" style="align-items: start;">
+        <!-- 左列 -->
+        <div class="stack">
+          <!-- 统计偏好 -->
+          <section class="card">
+            <header class="card__header">
+              <h2 class="card__title">统计偏好</h2>
+            </header>
+            <div class="card__body" style="padding-top: 4px; padding-bottom: 4px;">
+              <div class="row">
+                <div>
+                  <div class="row__label">货币单位</div>
+                  <div class="row__hint">影响所有金额显示</div>
+                </div>
+                <div class="row__value">
+                  <div class="segmented">
+                    <button type="button" class="segmented__item is-active">CNY 人民币</button>
+                    <button type="button" class="segmented__item">USD</button>
+                    <button type="button" class="segmented__item">EUR</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <div class="row__label">金额显示格式</div>
+                  <div class="row__hint">是否使用千分位、保留小数位数</div>
+                </div>
+                <div class="row__value">
+                  <span style="margin-right:10px;">显示千分位</span>
+                  <span class="switch is-on" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <div class="row__label">小数位数</div>
+                  <div class="row__hint">¥1,234 / ¥1,234.00</div>
+                </div>
+                <div class="row__value">
+                  <div class="segmented">
+                    <button type="button" class="segmented__item is-active">0 位</button>
+                    <button type="button" class="segmented__item">2 位</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 本地数据 -->
+          <section class="card">
+            <header class="card__header">
+              <h2 class="card__title">本地数据</h2>
+              <span class="card__hint">SQLite · 仅在本机存储</span>
+            </header>
+            <div class="card__body" style="padding-top: 4px; padding-bottom: 4px;">
+              <div class="row">
+                <div>
+                  <div class="row__label">数据库路径</div>
+                  <div class="row__hint mono" style="margin-top: 4px;">~/Library/Application Support/PersonalFinance/data.sqlite</div>
+                </div>
+                <div class="row__value">
+                  <button class="btn btn--ghost btn--sm">复制路径</button>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <div class="row__label">存储用量</div>
+                  <div class="row__hint">accounts / transactions / snapshots / goals / categories 共 5 张表</div>
+                </div>
+                <div class="row__value">
+                  <strong style="color:var(--text-primary);">128 MB</strong>
+                  <span class="text-tertiary">/ 2 GB</span>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <div class="row__label">导出 CSV</div>
+                  <div class="row__hint">一键打包 5 张表 · 不含敏感配置</div>
+                </div>
+                <div class="row__value">
+                  <button class="btn btn--secondary btn--sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    导出 CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 应用信息 -->
+          <section class="card">
+            <header class="card__header">
+              <h2 class="card__title">应用信息</h2>
+            </header>
+            <div class="card__body" style="padding-top: 4px; padding-bottom: 4px;">
+              <div class="row">
+                <div class="row__label">版本号</div>
+                <div class="row__value"><span class="mono text-secondary">v0.1.0 · 2026-05-14</span></div>
+              </div>
+              <div class="row">
+                <div>
+                  <div class="row__label">运行模式</div>
+                  <div class="row__hint">仅在本机启动服务后通过浏览器访问，不上传任何数据</div>
+                </div>
+                <div class="row__value">
+                  <span class="badge badge--green badge--dot">本地模式</span>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row__label">数据备份说明</div>
+                <div class="row__value text-tertiary" style="font-size:12px;">v1 暂不支持自动备份，请手动备份 .sqlite 文件</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右列：资产类别管理 -->
+        <div class="stack">
+          <section class="card">
+            <header class="card__header">
+              <h2 class="card__title">资产类别管理</h2>
+              <button class="btn btn--secondary btn--sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                新增类别
+              </button>
+            </header>
+            <div class="card__body card__body--flush">
+              <div class="cat-list">
+                <div class="cat-item">
+                  <span class="cat-item__icon kpi__icon--green" style="width:28px; height:28px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
+                  </span>
+                  <span class="cat-item__name">现金</span>
+                  <span class="cat-item__kind"><span class="badge badge--green">资产</span></span>
+                  <span class="badge badge--gray">预置</span>
+                  <div class="table__actions">
+                    <button class="btn btn--ghost btn--sm">编辑</button>
+                    <button class="btn btn--ghost btn--sm">删除</button>
+                  </div>
+                </div>
+
+                <div class="cat-item">
+                  <span class="cat-item__icon kpi__icon--blue" style="width:28px; height:28px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+                  </span>
+                  <span class="cat-item__name">理财</span>
+                  <span class="cat-item__kind"><span class="badge badge--green">资产</span></span>
+                  <span class="badge badge--gray">预置</span>
+                  <div class="table__actions">
+                    <button class="btn btn--ghost btn--sm">编辑</button>
+                    <button class="btn btn--ghost btn--sm">删除</button>
+                  </div>
+                </div>
+
+                <div class="cat-item">
+                  <span class="cat-item__icon kpi__icon--amber" style="width:28px; height:28px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-9"/><path d="M14 6h6v6"/></svg>
+                  </span>
+                  <span class="cat-item__name">投资</span>
+                  <span class="cat-item__kind"><span class="badge badge--green">资产</span></span>
+                  <span class="badge badge--gray">预置</span>
+                  <div class="table__actions">
+                    <button class="btn btn--ghost btn--sm">编辑</button>
+                    <button class="btn btn--ghost btn--sm">删除</button>
+                  </div>
+                </div>
+
+                <div class="cat-item">
+                  <span class="cat-item__icon kpi__icon--red" style="width:28px; height:28px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M6 15h4"/></svg>
+                  </span>
+                  <span class="cat-item__name">信用卡</span>
+                  <span class="cat-item__kind"><span class="badge badge--red">负债</span></span>
+                  <span class="badge badge--gray">预置</span>
+                  <div class="table__actions">
+                    <button class="btn btn--ghost btn--sm">编辑</button>
+                    <button class="btn btn--ghost btn--sm">删除</button>
+                  </div>
+                </div>
+
+                <div class="cat-item">
+                  <span class="cat-item__icon kpi__icon--red" style="width:28px; height:28px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>
+                  </span>
+                  <span class="cat-item__name">贷款</span>
+                  <span class="cat-item__kind"><span class="badge badge--red">负债</span></span>
+                  <span class="badge badge--gray">预置</span>
+                  <div class="table__actions">
+                    <button class="btn btn--ghost btn--sm">编辑</button>
+                    <button class="btn btn--ghost btn--sm">删除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+            <span>删除类别前若有关联账户会被阻止；预置类别可以删除，删除后不会自动重建。每个类别需要标注是 <strong>资产</strong> 还是 <strong>负债</strong>。</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

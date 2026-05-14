@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>资产目标 · Personal Finance</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <span class="sidebar__brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l4-4 4 4 6-6 4 4"/><path d="M3 20h18"/></svg>
+        </span>
+        <span class="sidebar__brand-name">Personal Finance</span>
+      </div>
+
+      <nav class="sidebar__nav">
+        <a href="dashboard.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          看板
+        </a>
+        <a href="accounts.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+          账户
+        </a>
+        <a href="transactions.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l-3-3"/><path d="M20 17H8l3 3"/></svg>
+          流水
+        </a>
+        <a href="goals.html" class="sidebar__link is-active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          目标
+        </a>
+        <a href="settings.html" class="sidebar__link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          设置
+        </a>
+      </nav>
+
+      <div class="sidebar__footer">
+        <strong>本地数据库</strong>
+        <span>SQLite · 128 MB</span>
+        <span style="margin-top:6px">v0.1.0</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-header">
+        <div>
+          <h1 class="page-header__title">资产目标</h1>
+          <p class="page-header__subtitle">围绕一个主目标监控资产增长 · 当前激活目标 1 个</p>
+        </div>
+        <div class="page-header__actions">
+          <button class="btn btn--secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            编辑目标
+          </button>
+          <button class="btn btn--primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            新增目标
+          </button>
+        </div>
+      </header>
+
+      <div class="stack">
+        <!-- ===== 1. 主目标卡片 ===== -->
+        <section class="card">
+          <div class="card__body" style="padding: 20px 24px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+              <span class="badge badge--green badge--dot">目标进展中</span>
+              <span style="font-size:13px; color:var(--text-secondary);">
+                2025-01-01 起 · 2028-12-31 达成 · 剩余 962 天
+              </span>
+            </div>
+
+            <div class="grid grid--kpi" style="gap: 24px;">
+              <div>
+                <div class="kpi__label">主目标</div>
+                <div class="amount-lg">¥1,000,000</div>
+                <div class="kpi__delta kpi__delta--neutral">2028-12-31 净资产达 ¥1,000,000</div>
+              </div>
+              <div>
+                <div class="kpi__label">起始净资产</div>
+                <div class="amount-lg">¥500,000</div>
+                <div class="kpi__delta kpi__delta--neutral">2025-01-01 录入</div>
+              </div>
+              <div>
+                <div class="kpi__label">当前净资产</div>
+                <div class="amount-lg text-positive">¥680,000</div>
+                <div class="kpi__delta kpi__delta--up">较起点 +¥180,000</div>
+              </div>
+              <div>
+                <div class="kpi__label">完成度</div>
+                <div class="amount-lg">68%</div>
+                <div class="kpi__delta kpi__delta--neutral">差距 <span class="text-positive">+¥13,328</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 2 + 3 + 4. 目标曲线 + 当前差距 + 达成预测 ===== -->
+        <section class="grid" style="grid-template-columns: 1.6fr 1fr;">
+          <article class="card">
+            <header class="card__header">
+              <h2 class="card__title">目标曲线</h2>
+              <div class="chart-legend">
+                <span class="chart-legend__item"><span class="chart-legend__swatch chart-legend__swatch--solid"></span>实际净资产</span>
+                <span class="chart-legend__item"><span class="chart-legend__swatch chart-legend__swatch--dashed"></span>目标线</span>
+              </div>
+            </header>
+            <div class="card__body">
+              <div class="chart-frame">
+                <!-- 显示近 12 个月，与 dashboard 同步 -->
+                <svg viewBox="0 0 720 300" preserveAspectRatio="none" role="img" aria-label="目标曲线">
+                  <g stroke="#EEF0F3" stroke-width="1">
+                    <line x1="60" y1="40"  x2="700" y2="40"/>
+                    <line x1="60" y1="100" x2="700" y2="100"/>
+                    <line x1="60" y1="160" x2="700" y2="160"/>
+                    <line x1="60" y1="220" x2="700" y2="220"/>
+                  </g>
+                  <g fill="#9CA3AF" font-size="11" font-family="-apple-system, BlinkMacSystemFont, sans-serif" text-anchor="end">
+                    <text x="52" y="44">¥720k</text>
+                    <text x="52" y="104">¥640k</text>
+                    <text x="52" y="164">¥560k</text>
+                    <text x="52" y="224">¥480k</text>
+                  </g>
+                  <g fill="#9CA3AF" font-size="11" font-family="-apple-system, BlinkMacSystemFont, sans-serif" text-anchor="middle">
+                    <text x="60"  y="252">2025-06</text>
+                    <text x="176" y="252">2025-09</text>
+                    <text x="351" y="252">2025-12</text>
+                    <text x="525" y="252">2026-03</text>
+                    <text x="700" y="252">2026-05</text>
+                  </g>
+                  <!-- 目标线 -->
+                  <polyline
+                    points="60,194 118,187 176,179 234,171 292,163 351,155 409,147 467,139 525,131 584,123 642,116 700,85"
+                    fill="none" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="5 4"/>
+                  <!-- 实际线 + 面积 -->
+                  <path d="M60,186 L118,175 L176,164 L234,153 L292,141 L351,130 L409,121 L467,111 L525,102 L584,93 L642,81 L700,70 L700,220 L60,220 Z"
+                        fill="#10B981" fill-opacity="0.06"/>
+                  <polyline
+                    points="60,186 118,175 176,164 234,153 292,141 351,130 409,121 467,111 525,102 584,93 642,81 700,70"
+                    fill="none" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                  <!-- 月度点 -->
+                  <g fill="#fff" stroke="#10B981" stroke-width="2">
+                    <circle cx="118" cy="175" r="3"/>
+                    <circle cx="234" cy="153" r="3"/>
+                    <circle cx="351" cy="130" r="3"/>
+                    <circle cx="467" cy="111" r="3"/>
+                    <circle cx="584" cy="93" r="3"/>
+                  </g>
+                  <circle cx="700" cy="70" r="4" fill="#10B981"/>
+                  <circle cx="700" cy="70" r="9" fill="#10B981" fill-opacity="0.15"/>
+
+                  <!-- 当前位置标签 -->
+                  <g font-family="-apple-system, BlinkMacSystemFont, sans-serif">
+                    <rect x="600" y="40" width="98" height="22" rx="4" fill="#10B981"/>
+                    <text x="649" y="55" fill="#fff" font-size="11" text-anchor="middle">实际 ¥680,000</text>
+                    <rect x="600" y="86" width="98" height="22" rx="4" fill="#9CA3AF" fill-opacity="0.15" stroke="#9CA3AF" stroke-dasharray="3 2"/>
+                    <text x="649" y="101" fill="#6B7280" font-size="11" text-anchor="middle">目标 ¥666,672</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </article>
+
+          <div class="stack">
+            <article class="card">
+              <header class="card__header">
+                <h2 class="card__title">当前差距</h2>
+                <span class="badge badge--green">在轨</span>
+              </header>
+              <div class="card__body">
+                <div class="stat-list">
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">当前净资产</span>
+                    <span class="stat-list__value">¥680,000</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">应达净资产</span>
+                    <span class="stat-list__value">¥666,672</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">差距金额</span>
+                    <span class="stat-list__value stat-list__value--positive">+¥13,328</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">剩余天数</span>
+                    <span class="stat-list__value">962 天</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <header class="card__header">
+                <h2 class="card__title">达成预测</h2>
+                <span class="card__hint">基于最近 3 个月</span>
+              </header>
+              <div class="card__body">
+                <div class="stat-list">
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">最近平均月增长</span>
+                    <span class="stat-list__value stat-list__value--positive">+¥11,000</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">所需平均月增长</span>
+                    <span class="stat-list__value">¥10,667</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">按当前速度达成</span>
+                    <span class="stat-list__value">2028-10</span>
+                  </div>
+                  <div class="stat-list__row">
+                    <span class="stat-list__label">较计划提前</span>
+                    <span class="stat-list__value stat-list__value--positive">约 2 个月</span>
+                  </div>
+                </div>
+
+                <div class="note" style="margin-top: 14px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span>当前速度高出所需 +¥333/月，按此速度可在 2028-10 提前达成。</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===== 5. 阶段里程碑 ===== -->
+        <section class="card">
+          <header class="card__header">
+            <h2 class="card__title">阶段里程碑</h2>
+            <span class="card__hint">起点 / 当前 / 半程 / 目标</span>
+          </header>
+          <div class="card__body">
+            <div class="milestones">
+              <!-- 进度条：68/100 -->
+              <div class="milestones__rail"></div>
+              <div class="milestones__fill" style="width:68%;"></div>
+
+              <div class="milestones__points">
+                <!-- 起点 -->
+                <div class="milestone is-done">
+                  <span class="milestone__label">起点</span>
+                  <span class="milestone__dot"></span>
+                  <span class="milestone__value">¥500,000</span>
+                  <span class="milestone__date">2025-01-01 · 0%</span>
+                </div>
+
+                <!-- 当前 -->
+                <div class="milestone is-current" style="margin-left: 18%;">
+                  <span class="milestone__label" style="color:var(--brand-strong); font-weight:600;">当前</span>
+                  <span class="milestone__dot"></span>
+                  <span class="milestone__value text-positive">¥680,000</span>
+                  <span class="milestone__date">2026-05-14 · 68%</span>
+                </div>
+
+                <!-- 半程（高亮：未达） -->
+                <div class="milestone is-highlight" style="margin-left: 7%;">
+                  <span class="milestone__label" style="color:#B45309; font-weight:600;">半程里程碑</span>
+                  <span class="milestone__dot"></span>
+                  <span class="milestone__value">¥750,000</span>
+                  <span class="milestone__date">距离半程还差 ¥70,000</span>
+                </div>
+
+                <!-- 目标 -->
+                <div class="milestone">
+                  <span class="milestone__label">目标</span>
+                  <span class="milestone__dot"></span>
+                  <span class="milestone__value">¥1,000,000</span>
+                  <span class="milestone__date">2028-12-31 · 100%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="note note--warn" style="margin-top: 4px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+              <span>半程里程碑 ¥750,000 尚未达成，距当前还差 ¥70,000。按当前速度约 7 个月（2026-12）可触达。</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
