@@ -5,6 +5,7 @@ out/
 dist/
 *.log*
 .eslintcache
+*.tsbuildinfo
 .vite/
 .electron/
 playwright-report/

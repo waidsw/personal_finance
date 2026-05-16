@@ -85,7 +85,7 @@ v1 已确定的选型。后续 writing-plans / 实现阶段以此为基线，调
 - handler 统一返回 `{ ok: true, data } | { ok: false, error: { code, message } }`
 
 **渲染进程 (renderer)**
-- **React 18 + TypeScript**
+- **React 19 + TypeScript**
 - **TanStack Query** 管服务端状态（IPC 结果缓存、失效、乐观更新）
 - UI 状态用局部 `useState` / `useReducer`，不引 Zustand / Jotai / Redux
 - **inline SVG** 画所有图表（趋势、sparkline、目标进度环、堆叠条），无图表库

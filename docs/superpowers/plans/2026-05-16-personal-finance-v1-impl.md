@@ -4,9 +4,9 @@
 
 **Goal:** 实现 v1 修订版 spec 定义的本地 Electron 个人理财应用 —— 5 个页面、4 种流水类型、月视图、状态徽章、CSV 导出。
 
-**Architecture:** Electron 三进程（main + preload + renderer）。Main 拿 better-sqlite3 + Drizzle ORM 处理持久化与统计；Renderer 拿 React 18 + TanStack Query 渲染 UI；两边通过 `ipcMain.handle` + `ipcRenderer.invoke` 通信，IPC 契约和领域类型统一放在 `src/shared`。统计纯函数也住在 shared 里，main 跟 renderer 都直接 import，避免双重实现。
+**Architecture:** Electron 三进程（main + preload + renderer）。Main 拿 better-sqlite3 + Drizzle ORM 处理持久化与统计；Renderer 拿 React 19 + TanStack Query 渲染 UI；两边通过 `ipcMain.handle` + `ipcRenderer.invoke` 通信，IPC 契约和领域类型统一放在 `src/shared`。统计纯函数也住在 shared 里，main 跟 renderer 都直接 import，避免双重实现。
 
-**Tech Stack:** Electron · TypeScript · React 18 · Vite · electron-vite · better-sqlite3 · Drizzle ORM · drizzle-kit · zod · date-fns · TanStack Query · electron-log · Vitest · Playwright · ESLint · Prettier · simple-git-hooks · pnpm
+**Tech Stack:** Electron · TypeScript · React 19 · Vite · electron-vite · better-sqlite3 · Drizzle ORM · drizzle-kit · zod · date-fns · TanStack Query · electron-log · Vitest · Playwright · ESLint · Prettier · simple-git-hooks · pnpm
 
 **Spec:** `docs/superpowers/specs/2026-05-14-personal-finance-v1-revised-design.md`（权威）
 
@@ -72,6 +72,21 @@
 - Goal startNetWorth 是否允许负数（spec 未明确禁止）
 - allSnapshots 缺 orderBy（同日多快照排序约定）
 - milestone.current.netWorth 类型 nullable 但实际非空（类型层小冗余）
+
+### v4 执行中累计修订（按 task 评审增补）
+
+每个 task 完成后过两轮 review（spec + 代码质量），review 给出的 follow-up 集中在此累加：
+
+**Task 0.1 → 进入 Task 0.2 前的调整**：
+
+- **renderer 路径调整**：`@quick-start/electron` 标准布局是 `src/renderer/src/main.tsx` 和 `src/renderer/src/App.tsx`（不是 plan body 早期写的 `src/renderer/main.tsx`）。后续所有引用 `src/renderer/<file>` 的位置都应理解为 `src/renderer/src/<file>`，因为 `@renderer/*` alias 已经映射到 `src/renderer/src/`，业务代码 import 写 `@renderer/...` 即可，物理路径透明。
+- **React 19 替代 React 18**：脚手架默认装 React 19.2，与 v1 全部依赖（TanStack Query v5、Vite 7、Electron 39）兼容。CLAUDE.md 与本 plan 顶部 Tech Stack 段已同步为 React 19。
+- **eslint flat config 替代 legacy**：脚手架自带 `eslint.config.mjs`（ESLint 9 flat config），Task 0.3 不应再创建 `.eslintrc.cjs`，改为在 `eslint.config.mjs` 上扩展 plugin 与 rule。同理 prettier 用脚手架自带的 `.prettierrc.yaml`，不创建 `.prettierrc`。
+- **pnpm.onlyBuiltDependencies 必须扩展**：Task 0.2 的 `pnpm add better-sqlite3` 前需先在 `package.json` 的 `pnpm.onlyBuiltDependencies` 数组里加入 `'better-sqlite3'`（脚手架原有 `['electron', 'esbuild']`），否则 native 模块 install script 被 pnpm 拒绝执行，运行时报 `NODE_MODULE_VERSION` 错。
+- **scripts 内部统一 pnpm**：脚手架 `package.json` 里若干 scripts 用 `npm run xxx`，Task 0.3 收尾时批量改成 `pnpm run xxx`。`build:mac` / `build:linux` 没跑 `typecheck`，同样在 Task 0.3 补上 `npm run build &&` → `pnpm build &&`。
+- **tsconfig 严格度可选加强**：Task 0.3 评估在 `tsconfig.web.json` / `tsconfig.node.json` 加 `noUncheckedIndexedAccess: true` 与 `noImplicitAny: true`。如触发的下游 lint failure 过多，作为 v1 后期增强而非 0.3 必做。
+- **占位 assets 由 Task 7.1 显式删除**：脚手架带的 `src/renderer/src/assets/{base.css,main.css,electron.svg,wavy-lines.svg}` 与 `src/renderer/src/components/Versions.tsx` 是 React 默认模板的副产物，Task 7.1 第一步须显式 `rm` 这些文件，避免遗留深色主题样式与 plan 浅色基准冲突。
+- **electron mirror 已固化**：`.npmrc` 中已写 `electron_mirror=https://npmmirror.com/mirrors/electron/`（国内网络解决 Electron 二进制下载超时）。`pnpm.onlyBuiltDependencies` 同时含 `electron`，所以国内/国外开发者只要走 npmmirror 镜像都能装通。
 
 ---
 
