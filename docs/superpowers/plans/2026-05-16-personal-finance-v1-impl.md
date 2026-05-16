@@ -88,6 +88,15 @@
 - **占位 assets 由 Task 7.1 显式删除**：脚手架带的 `src/renderer/src/assets/{base.css,main.css,electron.svg,wavy-lines.svg}` 与 `src/renderer/src/components/Versions.tsx` 是 React 默认模板的副产物，Task 7.1 第一步须显式 `rm` 这些文件，避免遗留深色主题样式与 plan 浅色基准冲突。
 - **electron mirror 已固化**：`.npmrc` 中已写 `electron_mirror=https://npmmirror.com/mirrors/electron/`（国内网络解决 Electron 二进制下载超时）。`pnpm.onlyBuiltDependencies` 同时含 `electron`，所以国内/国外开发者只要走 npmmirror 镜像都能装通。
 
+**Task 0.2 → 进入 Task 0.3 前的调整**：
+
+- **zod v4 替代 v3 API**：Task 0.2 装的是 `zod@^4.4.3`。Task 1.5 / 1.6 的 schema 代码块里 `.refine(fn, { message: "..." })` 必须改为 `.refine(fn, { error: "..." })`（v4 把 `message` deprecated 成 `error`）。`.and()` `.regex()` `.min()` `.refine()` 其余 API 仍兼容。顶层不要用 `z.string().email()` / `.uuid()`，改用 `z.email()` / `z.uuid()`（但 v1 schemas 当前未涉及）。
+- **drizzle 索引写法（可选）**：drizzle-orm v0.45 推荐 `(t) => [ index('name').on(t.col) ]` 数组返回（而非 plan Task 3.1 的 object 返回 `(t) => ({ idx: ... })`）。两种写法都能用，Task 3.1 实施时可保持原写法，也可顺手换新写法。非强制。
+- **CI 上 Playwright `--with-deps` 标注**：macOS 本地 install 跳过了 `--with-deps`（macOS 没有 apt 系统依赖）。未来 Linux CI 步骤必须带回 `playwright install --with-deps chromium`，否则 Chromium runtime 缺 dep 失败。本地 dev 不受影响。
+- **`@typescript-eslint/parser` 与 `@typescript-eslint/eslint-plugin` 冗余**：脚手架的 `eslint.config.mjs` 用 flat config + `@electron-toolkit/eslint-config-ts`，后者间接引入 `typescript-eslint` meta package。Task 0.2 装的两个传统分包用不上。**Task 0.3 配完 flat config 后顺手 `pnpm remove @typescript-eslint/parser @typescript-eslint/eslint-plugin`**，避免僵尸依赖。
+- **`react` / `react-dom` 仍在 devDependencies**（脚手架原状）：但 `@tanstack/react-query` `react-router-dom` 被 Task 0.2 放在 `dependencies`。语义不一致。**Task 0.3 顺手把 `react` `react-dom` 上提到 `dependencies`** 对齐其他 renderer runtime 库。
+- **simple-git-hooks install hook 被忽略**：pnpm 拒绝执行 `simple-git-hooks` 的 install script（plan v9+ 默认行为）。Task 0.3 plan 本身就是手动跑 `pnpm exec simple-git-hooks` 注入 git hook，不需要把它加进 `onlyBuiltDependencies`。维持 plan Task 0.3 Step 5 不变即可。
+
 ---
 
 ## 文件结构总览
