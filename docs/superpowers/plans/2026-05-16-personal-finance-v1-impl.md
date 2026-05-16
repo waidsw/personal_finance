@@ -104,6 +104,14 @@
 - **`react/react-in-jsx-scope: off` 冗余但保留**：`eslintPluginReact.configs.flat['jsx-runtime']` 已把它关掉，新加这条是冗余但无害的 belt-and-suspenders。
 - **环境残留 `.git/hooks/pre-commit2`**：macOS 公司端审计工具留下的（owner=root），git 不识别此名，不影响 simple-git-hooks。本仓库不动。
 
+**Task 0.4 → 进入 Task 0.5 前的调整**：
+
+- **vitest `globals: false`**：plan body Task 0.4 Step 1 写的是 `globals: true`，但测试代码统一显式 `import { describe, it, expect } from 'vitest'`，commit 落地用 `globals: false` 不污染全局命名空间。这是 Task 0.4 的 v4 应用决定。
+- **`@renderer` alias 在 vitest.config.ts 已修正到 `./src/renderer/src`**：与 `tsconfig.web.json` / `electron.vite.config.ts` 对齐。plan body Step 1 的 `./src/renderer` 是旧版未跟 v4，commit 已对齐。
+- **coverage 不含 `src/renderer/**` 是刻意决定**：renderer 走 Playwright e2e 覆盖（CLAUDE.md "测试"段约定）。Vitest coverage 仅覆盖 `src/shared/**` + `src/main/**`（统计纯函数、repo、IPC handler）。
+- **Task 0.5 必做**：plan body Task 0.5 Step 1 代码块当前只示意 `@renderer/*`，需扩成三个 alias `@shared` `@main` `@renderer` **全部** 写入 `tsconfig.node.json` 和 `tsconfig.web.json`（m1 修订原文已要求三处 tsconfig 都加，本条仅强调"alias 三全"）。否则 main 测试代码 `import '@shared/...'` 时 `pnpm typecheck:node` 会报 module not found。
+- **可选**：`vitest.config.ts` 的 `__dirname` 当前能用（vitest 4 注入 shim），但未来若 `package.json` 加 `"type": "module"` 会炸。Task 0.5 可顺手把 alias path 改为 `path.resolve('./src/...')` 风格（vite/vitest CWD 始终是项目根，不依赖 `__dirname`）。非紧急。
+
 ---
 
 ## 文件结构总览
