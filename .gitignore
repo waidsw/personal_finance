@@ -10,6 +10,7 @@ dist/
 .electron/
 playwright-report/
 test-results/
+coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
