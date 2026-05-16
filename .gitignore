@@ -1,0 +1,13 @@
+.DS_Store
+.claude/
+node_modules/
+out/
+dist/
+*.log
+.vite/
+.electron/
+playwright-report/
+test-results/
+.idea/
+.vscode/*
+!.vscode/extensions.json
