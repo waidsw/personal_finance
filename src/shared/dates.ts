@@ -36,6 +36,7 @@ export function recentTwelveMonths(asOf: Date): string[] {
   return out;
 }
 
+/** 返回 to - from 的自然日差（to 在 from 之后为正，之前为负）。 */
 export function daysBetween(from: Date, to: Date): number {
   return differenceInCalendarDays(to, from);
 }
