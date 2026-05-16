@@ -4,6 +4,12 @@
   "compilerOptions": {
     "composite": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["electron-vite/node"]
+    "types": ["electron-vite/node"],
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["src/shared/*"],
+      "@main/*": ["src/main/*"],
+      "@renderer/*": ["src/renderer/src/*"]
+    }
   }
 }
