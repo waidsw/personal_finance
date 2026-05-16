@@ -1,6 +1,9 @@
+node_modules
 out
 dist
+drizzle/migrations
 pnpm-lock.yaml
+docs/mockups
 LICENSE.md
 tsconfig.json
 tsconfig.*.json
