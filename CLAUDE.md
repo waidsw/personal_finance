@@ -64,9 +64,84 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 修订版 spec "不包含"段列出的能力（登录/多用户、云同步、自动导入、实时行情、外部通知、独立 Alerts/规则引擎、周视图、复杂预算、多目标、AI 建议、账户详情侧栏、现金流卡）**不要主动实现**。如果用户的需求落到这些范围里，先确认是要扩展 v1 还是放入"后续版本候选"。
 
+## 技术栈
+
+v1 已确定的选型。后续 writing-plans / 实现阶段以此为基线，调整需在 CLAUDE.md 同步：
+
+**交付形态**
+- **Electron** 桌面应用，main + preload + renderer 三进程
+- 数据库文件路径：`app.getPath('userData')/personal-finance.db`（macOS：`~/Library/Application Support/personal-finance/`）
+- 日志：**electron-log** 落盘到 `userData/logs/`
+
+**主进程 (main)**
+- Node.js + TypeScript
+- **Drizzle ORM** + **better-sqlite3**（同步 API、Electron 标配）
+- 迁移：**drizzle-kit generate**，应用启动时自动 apply pending migrations
+- **zod** 校验 IPC 入参（schema 写在 `src/shared` 跨进程复用）
+
+**IPC**
+- **Vanilla `ipcMain.handle` / `ipcRenderer.invoke`** + 手写共享类型 contract（`src/shared/ipc/*.ts`）
+- 不引 tRPC / electron-trpc
+- handler 统一返回 `{ ok: true, data } | { ok: false, error: { code, message } }`
+
+**渲染进程 (renderer)**
+- **React 18 + TypeScript**
+- **TanStack Query** 管服务端状态（IPC 结果缓存、失效、乐观更新）
+- UI 状态用局部 `useState` / `useReducer`，不引 Zustand / Jotai / Redux
+- **inline SVG** 画所有图表（趋势、sparkline、目标进度环、堆叠条），无图表库
+- **date-fns** 处理月边界与日期运算
+
+**金额精度**
+- DB 列存 **INTEGER 分**（¥1.23 = 123）
+- TS 类型 `number`（JS safe integer 远超个人理财范围）
+- UI 工具：`formatCents(123456) → "¥1,234.56"` / `parseAmount("1,234.56") → 123456`
+- 所有统计函数输入输出都是分（cents），spec 里 ¥1,000,000 在 DB 里是 `100000000`
+
+**构建与打包**
+- **electron-vite** 脚手架（单 `vite.config` 同时管 main/preload/renderer，HMR 通畅）
+- **electron-builder** 打包 .dmg / .exe（v1 不强求出包）
+- **pnpm** 包管理
+
+**测试**
+- **Vitest**：
+  - 统计纯函数（spec "测试范围" 段全覆盖）
+  - Drizzle 查询（内存 SQLite，每用例独立 db）
+  - IPC handler 集成测试
+- **Playwright** e2e 冒烟（创建账户 / 录流水 / Dashboard 趋势 / CSV 导出）
+
+**代码质量**
+- **ESLint**（typescript-eslint + react-hooks）+ **Prettier** 默认配置
+- **simple-git-hooks** + **lint-staged** pre-commit 校验
+
+**其他**
+- CSV 导出：手写（5 张表数据量小）
+- i18n：中文硬编码，不引 i18n 库
+- 包体积：Electron 已经 100MB+，库选型不再以 bundle 优先
+
+## 项目结构
+
+```
+src/
+  main/        Electron 主进程：IPC handlers、Drizzle 查询、业务逻辑、日志
+  preload/     contextBridge 暴露的薄 IPC wrapper
+  renderer/    React SPA：pages/、components/、hooks/、styles/
+  shared/      IPC contract、zod schemas、领域类型、统计纯函数
+drizzle/       schema.ts、生成的迁移 SQL
+docs/          spec、mockups、ADR
+```
+
+`src/shared` 是 main 和 renderer 共用代码的**唯一**位置，纯净不依赖 Electron / DOM / Node 特定 API（除 zod、date-fns）。
+
 ## 开发命令
 
-待技术栈选定后补充。当前无可运行的构建、测试或 lint 命令。
+待 `pnpm create electron-vite` 脚手架落地后补全。预期：
+
+- `pnpm dev` —— 启动 Electron 开发循环（main + renderer 同时热重载）
+- `pnpm test` —— Vitest
+- `pnpm test:e2e` —— Playwright
+- `pnpm lint` —— ESLint
+- `pnpm db:generate` —— drizzle-kit generate（schema 变更后）
+- `pnpm build` —— electron-builder 打包
 
 ## 提交规范
 
