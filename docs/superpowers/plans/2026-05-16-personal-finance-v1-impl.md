@@ -97,6 +97,13 @@
 - **`react` / `react-dom` 仍在 devDependencies**（脚手架原状）：但 `@tanstack/react-query` `react-router-dom` 被 Task 0.2 放在 `dependencies`。语义不一致。**Task 0.3 顺手把 `react` `react-dom` 上提到 `dependencies`** 对齐其他 renderer runtime 库。
 - **simple-git-hooks install hook 被忽略**：pnpm 拒绝执行 `simple-git-hooks` 的 install script（plan v9+ 默认行为）。Task 0.3 plan 本身就是手动跑 `pnpm exec simple-git-hooks` 注入 git hook，不需要把它加进 `onlyBuiltDependencies`。维持 plan Task 0.3 Step 5 不变即可。
 
+**Task 0.3 → 进入 Task 0.4 前的调整**：
+
+- **`.prettierignore` 已扩展加 `docs/` 与 `CLAUDE.md`**：避免 lint-staged 对 Markdown 文档强制 reformat（diff 多、扰乱中文 spec 排版意图）。与 `docs/mockups` 风格一致。
+- **`noUncheckedIndexedAccess` 保留**：Task 0.3 已加到 `tsconfig.web.json` / `tsconfig.node.json`，脚手架 typecheck 0 错误。Phase 1+ 业务代码（统计纯函数、月聚合数组、近 N 项 sparkline）会引入 10-20% 下标访问改写量（用 `array.at(-1)`、`if (item)` narrow、`Map.get`），但与 spec "边界处理"要求高度对齐。若 Phase 1.x 实测 >20% 位置卡住，再发 ADR 撤回。
+- **`react/react-in-jsx-scope: off` 冗余但保留**：`eslintPluginReact.configs.flat['jsx-runtime']` 已把它关掉，新加这条是冗余但无害的 belt-and-suspenders。
+- **环境残留 `.git/hooks/pre-commit2`**：macOS 公司端审计工具留下的（owner=root），git 不识别此名，不影响 simple-git-hooks。本仓库不动。
+
 ---
 
 ## 文件结构总览

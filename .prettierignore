@@ -3,7 +3,8 @@ out
 dist
 drizzle/migrations
 pnpm-lock.yaml
-docs/mockups
+docs/
+CLAUDE.md
 LICENSE.md
 tsconfig.json
 tsconfig.*.json
