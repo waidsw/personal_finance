@@ -17,6 +17,12 @@ describe('formatCents', () => {
   it('巨大数值', () => {
     expect(formatCents(100000000)).toBe('¥1,000,000.00');
   });
+  it('最小正数 1 分 → ¥0.01', () => {
+    expect(formatCents(1)).toBe('¥0.01');
+  });
+  it('最小负数 -1 分 → -¥0.01', () => {
+    expect(formatCents(-1)).toBe('-¥0.01');
+  });
 });
 
 describe('parseAmount', () => {
@@ -39,6 +45,15 @@ describe('parseAmount', () => {
   it('非法输入返回 null', () => {
     expect(parseAmount('abc')).toBeNull();
   });
+  it('3 位小数拒识', () => {
+    expect(parseAmount('1.234')).toBeNull();
+  });
+  it('负数解析', () => {
+    expect(parseAmount('-1.23')).toBe(-123);
+  });
+  it('中间空格剥离（Excel 复制场景）', () => {
+    expect(parseAmount('1 234.56')).toBe(123456);
+  });
 });
 
 describe('yuanToCents', () => {
@@ -47,5 +62,11 @@ describe('yuanToCents', () => {
   });
   it('1.234（多余位）四舍五入', () => {
     expect(yuanToCents(1.235)).toBe(124);
+  });
+  it('负数', () => {
+    expect(yuanToCents(-1.23)).toBe(-123);
+  });
+  it('零', () => {
+    expect(yuanToCents(0)).toBe(0);
   });
 });
