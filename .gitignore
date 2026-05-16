@@ -3,7 +3,8 @@
 node_modules/
 out/
 dist/
-*.log
+*.log*
+.eslintcache
 .vite/
 .electron/
 playwright-report/
