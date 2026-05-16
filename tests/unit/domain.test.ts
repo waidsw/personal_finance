@@ -23,4 +23,11 @@ describe('domain types compile', () => {
     type Diff = Omit<AccountWithKind, keyof Account>;
     expectTypeOf<Diff>().toEqualTypeOf<{ categoryName: string; kind: AccountKind }>();
   });
+  it('所有领域类型可导入且 Transaction.type 绑定 TransactionType', () => {
+    expectTypeOf<Category>().not.toBeAny();
+    expectTypeOf<Transaction>().not.toBeAny();
+    expectTypeOf<BalanceSnapshot>().not.toBeAny();
+    expectTypeOf<Goal>().not.toBeAny();
+    expectTypeOf<Transaction['type']>().toEqualTypeOf<TransactionType>();
+  });
 });
