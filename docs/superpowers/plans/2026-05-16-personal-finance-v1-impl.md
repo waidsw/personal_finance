@@ -51,6 +51,28 @@
 
 未修订的 Minor / Nit 留待实现期顺手处理。
 
+### v3 第二轮复审修订
+
+第二轮评审验证 14 项 v1 修订有 12 Pass / 2 Partial，并发现 4 个新 Major + 若干 Minor。下列已在 plan body **就地落地**（用 `> 复审修订 (v3-N)` 标注）：
+
+- **v3-1 Goals 页 etaDate 同步 G1**：Goals.tsx 达成预测段补"已达成 / etaDate / 无法达成"三段判定（line 6648-6664），与 Dashboard 同步。
+- **v3-2 Goals 主目标卡片显式"已过期"状态**：Goals.tsx 主目标卡片顶部加 Badge（line 6614-6624），区分"目标已达成 / 在轨 / 偏离目标线 / 已过期 · 未在期限内达成"。
+- **v3-3 deleteCategory 只阻止未归档关联**：categories.ts deleteCategory 改为只查未归档账户阻止删除；归档账户的 FK 限制由 SQLite 自动拦下并降级为 CONFLICT。
+- **v3-4 流水日期 backend zod 校验**：CreateTransactionInput 加 `.refine((v) => v.date <= today)` + 对应单测。
+
+**Minor 修订**：
+- StatusBanner 用 `'gap' in badge` 替代类型断言做 narrowing
+- option-list 补齐 `__icon` / `__chevron` 子元素
+- CSV handler 用分支替代 `as unknown as BrowserWindow` 类型断言
+
+**未修订（保留给实现期顺手处理）**：
+- Dashboard 状态徽章在 goal 已过期但未达成的语义边界（修订纪要约定不进 BadgeState）
+- netWorth=0 但无快照时映射 no_data（很少发生 + 实现成本高）
+- cat-item / check-list 子元素结构对齐（视觉次要）
+- Goal startNetWorth 是否允许负数（spec 未明确禁止）
+- allSnapshots 缺 orderBy（同日多快照排序约定）
+- milestone.current.netWorth 类型 nullable 但实际非空（类型层小冗余）
+
 ---
 
 ## 文件结构总览
@@ -1179,6 +1201,20 @@ describe('CreateTransactionInput', () => {
       }),
     ).toThrow();
   });
+  // 复审修订 (v3-4)：流水日期不能晚于今天，前后端都要校验
+  it('date 晚于今天报错', () => {
+    const future = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+    expect(() =>
+      CreateTransactionInput.parse({
+        type: 'income',
+        amount: 100,
+        date: future,
+        sourceAccountId: 'a',
+        targetAccountId: null,
+        note: null,
+      }),
+    ).toThrow();
+  });
 });
 
 describe('CreateGoalInput', () => {
@@ -1279,6 +1315,12 @@ export const CreateTransactionInput = z
   .refine((v) => (v.type !== 'transfer' ? v.targetAccountId === null : true), {
     message: '单账户事件不应该有目标账户',
     path: ['targetAccountId'],
+  })
+  // 复审修订 (v3-4)：spec § 错误处理"流水日期不能晚于今天"要求前后端都校验。
+  // 注意：服务器时区可能与用户期望不同；这里取 Node 进程的本地"今天"，单用户场景 OK。
+  .refine((v) => v.date <= new Date().toISOString().slice(0, 10), {
+    message: '流水日期不能晚于今天',
+    path: ['date'],
   });
 export type CreateTransactionInput = z.infer<typeof CreateTransactionInput>;
 
@@ -2705,7 +2747,7 @@ describe('categories repo', () => {
 
 ```ts
 // src/main/repo/categories.ts
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { categories, accounts } from '@main/db/schema';
 import type { DB } from '@main/db/client';
 import type { Category } from '@shared/domain';
@@ -2763,9 +2805,22 @@ export async function updateCategory(
 }
 
 export async function deleteCategory(db: DB, input: { id: string }): Promise<void> {
-  const linked = await db.select().from(accounts).where(eq(accounts.categoryId, input.id)).get();
-  if (linked) throw new Error('CONFLICT');
-  await db.delete(categories).where(eq(categories.id, input.id));
+  // 复审修订 (v3-3)：只阻止"未归档账户"挡删除；归档账户对外不可见、不参与统计，应允许用户摆脱类别绑定。
+  // 但归档账户的 FK 仍然指向此类别，物理 DELETE 会被外键约束阻止 —— 此时让 CONFLICT 仍抛出，但提示语义不同。
+  const blockingActive = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.categoryId, input.id), isNull(accounts.archivedAt)))
+    .get();
+  if (blockingActive) throw new Error('CONFLICT');
+  // 归档账户的 FK 仍然指向此类别，SQLite 外键约束会自动拦下；让数据库报错降级为 CONFLICT
+  try {
+    await db.delete(categories).where(eq(categories.id, input.id));
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes('FOREIGN KEY') || msg.includes('foreign key')) throw new Error('CONFLICT');
+    throw e;
+  }
 }
 ```
 
@@ -4266,10 +4321,16 @@ export function registerCsvHandlers(db: DB): void {
     Channels.CsvExport,
     wrap(CsvInput, async (input, event) => {
       const win = BrowserWindow.fromWebContents(event.sender);
-      const result = await dialog.showOpenDialog(win ?? undefined as unknown as BrowserWindow, {
-        properties: ['openDirectory', 'createDirectory'],
-        title: '选择 CSV 导出目录',
-      });
+      // 复审修订 (v3-Minor)：分支写法替代类型断言；dialog.showOpenDialog 重载支持有/无 parent。
+      const result = win
+        ? await dialog.showOpenDialog(win, {
+            properties: ['openDirectory', 'createDirectory'],
+            title: '选择 CSV 导出目录',
+          })
+        : await dialog.showOpenDialog({
+            properties: ['openDirectory', 'createDirectory'],
+            title: '选择 CSV 导出目录',
+          });
       if (result.canceled || !result.filePaths[0]) {
         throw new Error(ErrCodes.UserCanceled);
       }
@@ -5117,7 +5178,8 @@ export function StatusBanner({ badge, goalSummary }: Pick<DashboardStats, 'badge
     major_drift: { tone: 'red', title: '明显偏离', desc: '连续两个月低于目标线' },
   };
   const m = map[badge.kind];
-  const showMeta = badge.kind === 'on_track' || badge.kind === 'slight_drift' || badge.kind === 'major_drift';
+  // 复审修订 (v3-Minor)：用 'gap' in badge 替代类型断言，让 TS 帮忙做 narrowing
+  const hasGap = 'gap' in badge;
   return (
     <div className={`status-banner status-banner--${m.tone}`}>
       <span className="status-banner__icon"><GoalIcon /></span>
@@ -5125,9 +5187,9 @@ export function StatusBanner({ badge, goalSummary }: Pick<DashboardStats, 'badge
         <div className="status-banner__title">{m.title}</div>
         <div className="status-banner__desc">{m.desc}</div>
       </div>
-      {showMeta && (
+      {hasGap && (
         <div className="status-banner__meta">
-          差距 {formatCents((badge as { gap: number }).gap)}
+          差距 {formatCents(badge.gap)}
           {goalSummary?.etaDate && <> · 预计达成 {goalSummary.etaDate.slice(0, 7)}</>}
         </div>
       )}
@@ -5602,11 +5664,22 @@ export function UpdateBalancePicker({ open, onClose }: { open: boolean; onClose:
       <ul className="option-list">
         {(data ?? []).map((a) => (
           <li key={a.id} className="option-list__item" onClick={() => setPicked(a)}>
+            {/* 复审修订 (v3-Minor)：补齐 styles.css 1478-1528 的 __icon / __chevron 子元素 */}
+            <div className="option-list__icon" aria-hidden>
+              {a.kind === 'asset' ? '💰' : '💳'}
+            </div>
             <div className="option-list__body">
               <div className="option-list__name">{a.name}</div>
               <div className="option-list__meta">{a.categoryName} · 最后更新 {a.lastBalanceUpdateAt ?? '从未'}</div>
             </div>
-            <div className="option-list__value">{formatCents(a.balance)}</div>
+            <div className={`option-list__value${a.kind === 'liability' ? ' option-list__value--negative' : ''}`}>
+              {formatCents(a.balance)}
+            </div>
+            <span className="option-list__chevron" aria-hidden>
+              <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </span>
           </li>
         ))}
       </ul>
@@ -6578,7 +6651,7 @@ import { Badge } from '@renderer/components/Badge';
 import { TrendChart } from '@renderer/components/TrendChart';
 import { useGoalDetailQuery, useGoalQuery } from '@renderer/lib/queries';
 import { formatCents } from '@shared/money';
-import { monthKey } from '@shared/dates';
+import { monthKey, toYmd } from '@shared/dates';
 import { GoalFormModal } from './goals/GoalFormModal';
 
 export default function Goals() {
@@ -6600,6 +6673,19 @@ export default function Goals() {
     );
   }
 
+  // 复审修订 (v3-2)：spec § Goals 主目标卡片 5 种状态之一是"已过期"。
+  // 修订纪要约定不进入 BadgeState（Dashboard 不上色 expired），但 Goals 页要显式展示。
+  const now = toYmd(new Date());
+  const isExpired = goal.targetDate < now && detail.netWorth < goal.targetNetWorth;
+  const isAchieved = detail.netWorth >= goal.targetNetWorth;
+  const goalStatusLabel = isAchieved
+    ? { tone: 'green' as const, text: '目标已达成' }
+    : isExpired
+    ? { tone: 'gray' as const, text: '已过期 · 未在期限内达成' }
+    : detail.goalSummary && detail.goalSummary.gap >= 0
+    ? { tone: 'green' as const, text: '在轨' }
+    : { tone: 'amber' as const, text: '偏离目标线' };
+
   return (
     <>
       <PageHeader
@@ -6607,6 +6693,13 @@ export default function Goals() {
         subtitle={`${goal.startDate} → ${goal.targetDate}`}
         actions={<Button variant="secondary" onClick={() => setEditOpen(true)}>编辑目标</Button>}
       />
+
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Badge tone={goalStatusLabel.tone}>{goalStatusLabel.text}</Badge>
+          <span className="text-secondary">{goal.startDate} → {goal.targetDate}</span>
+        </div>
+      </Card>
 
       <section className="grid grid--kpi">
         <KpiCard icon="green" label="目标净资产" value={formatCents(goal.targetNetWorth)} />
@@ -6633,13 +6726,23 @@ export default function Goals() {
       </Card>
 
       <Card title="达成预测">
+        {/* 复审修订 (v3-1)：与 Dashboard 同步，区分 已达成 / etaDate / 数据不足或无法达成 三种文案 */}
         {detail.averageMonthlyGrowth === null ? (
           <Note>数据不足，至少需要两个月的快照才能预测。</Note>
         ) : (
           <dl className="stat-list">
             <div><dt>当前平均月增长</dt><dd>{formatCents(detail.averageMonthlyGrowth)}</dd></div>
             <div><dt>所需平均月增长</dt><dd>{formatCents(detail.requiredMonthlyGrowth)}</dd></div>
-            <div><dt>预计达成日期</dt><dd>{detail.goalSummary?.etaDate ?? '按当前速度无法达成'}</dd></div>
+            <div>
+              <dt>预计达成日期</dt>
+              <dd>
+                {detail.goalSummary?.achieved
+                  ? '目标已达成 🎉'
+                  : detail.goalSummary?.etaDate
+                  ? detail.goalSummary.etaDate
+                  : '按当前速度无法达成'}
+              </dd>
+            </div>
           </dl>
         )}
       </Card>
