@@ -210,6 +210,53 @@
   - 触发 1 次 `pnpm rebuild better-sqlite3`（NODE_MODULE_VERSION 140 vs 127），首次跑 main 测试的固定动作
 - **Phase 4 起按 `makeDb()` 范式**：Phase 4 6 个 repo task (categories / accounts / transactions / snapshots / goals / stats) 全部用 `makeDb()` + sync drizzle API；每个 task 用 fresh `:memory:` DB，相互隔离。
 
+**Phase 4 收官（Task 4.1-4.6 全部完成）**：
+
+- **6 个 repo 文件全部落地**：`categories.ts` / `accounts.ts` / `transactions.ts` / `snapshots.ts` / `goals.ts` / `stats.ts` —— 共 ~700 行业务代码 + ~750 行 integration test，**全程 0 BLOCKING / 0 IMPORTANT**，137 tests 全部 pass。
+- **Phase 4 模式确立**：
+  - 每个 repo `mapXxx(row)` 集中映射 DbRow → @shared/domain 类型，handler 直接 forward
+  - 每个 update 都是 "existence check → update → re-read" 三步（updateCategory / updateAccount / updateTransaction / updateGoal 一致）
+  - 删除阻止用预查 + try/catch 双层（deleteCategory 显式查 active accounts + 兜底 FK catch）
+  - 原子写入用 `db.transaction((tx) => { ... })`（createAccount + initial snapshot、recordBalance + 余额同步、createGoal deactivate-then-insert）
+  - 业务错误用 `throw new Error('NOT_FOUND' | 'CONFLICT')`，Phase 5 handler 层映射为 `IpcError.code`
+- **`_helpers.ts` (`tests/integration/repo/_helpers.ts`)**：sync `makeDb()` + `seedPresets(db)`，被 6 个 repo test 复用。`makeDb()` 主动开 `foreign_keys = ON` pragma，与 `createDb` parity。
+- **clock dependency 集中在 `stats.ts`**：`getDashboardStats` 和 `getGoalDetail` 用 `new Date()` 计算 `asOf`。**Phase 5 IPC handler 必须改为接受 `now: string` 入参或 inject clock**，让 e2e / unit 测试可 frozen time。
+- **Phase 4 累积 NIT 列表（推迟到 Phase 5 IPC handler 实装时收紧，或单独 Phase 4 polish task）**：
+  - **测试覆盖缺口**：
+    - `updateCategory` / `updateAccount` / `updateTransaction` / `updateGoal` 不存在 id → NOT_FOUND 分支只有部分测试
+    - `deleteCategory` / `deleteTransaction` / `deleteGoal` 不存在 id 的 idempotent no-op 行为无显式断言
+    - `archiveAccount` 不存在 id → NOT_FOUND 无测试；重 archive 行为（刷新 archivedAt）无测试
+    - `deleteCategory` 仅有归档账户时的 FK catch 分支无测试（active-guard 拦截在前，需要 archived-only 场景才能触达）
+    - `updateGoal` 不可改 `isActive` 字段的不变量无显式测试
+    - `getDashboardStats` 的 `no_data` / `slight_drift` / `major_drift` 徽章状态无显式测试
+    - `getGoalDetail` 无 goal 时的 empty milestones 分支无测试
+    - `debtRatio` 在 DashboardStats 输出但无测试断言
+    - `monthSummary` 组合 filter（type+from+to+accountId 多轴）无测试
+    - `snapshots.test.ts` 同日期 tiebreak 排序无测试
+  - **代码风格 NIT**：
+    - `categories.ts` `updateCategory` 末尾 `if (!row) throw NOT_FOUND` dead code
+    - `categories.ts` FK 错误字符串 `msg.includes('FOREIGN KEY')` 脆弱，建议改 `(e as SqliteError).code === 'SQLITE_CONSTRAINT_FOREIGNKEY'`
+    - `accounts.ts` `archivedAt: null as string | null` 类型 cast 可避免
+    - `snapshots.ts` post-tx re-read 多一次查询（防御性，可去）
+    - `snapshots.ts` recordBalance `note` 字段静默丢弃需 inline 注释
+    - `transactions.ts` `monthSummary` 局部变量 camelCase + snake_case 混用（Phase 5 字段重命名一起做）
+    - `goals.ts` test 6 注释与代码不符（说 `.all()` 但实际用 `.get()`）
+    - `stats.ts` `goalSummary` IIFE 可抽 `buildGoalSummary` helper
+    - `stats.ts` `getGoalDetail` 空 goal 分支可抽 `emptyMilestones` helper
+    - `_helpers.ts` `process.cwd()` 路径脆弱，应 `path.resolve(__dirname, ...)`
+  - **数据库设计 NIT**：
+    - FK `onDelete: 'restrict'` 未显式声明（依赖 SQLite 默认 NO ACTION + 应用层兜底）
+    - `transactions.amount > 0` 无 DB CHECK 约束（依赖 zod）
+- **`accounts.ts` 拒绝物理删除有 snapshot 或 transaction 引用的账户**（B5 atomic 配套），归档路径才是唯一不可逆操作。
+- **`stats.ts` 是 Phase 5 stats.dashboard / stats.goalDetail handler 的唯一调用点**，Phase 5 不再直接调 shared/stats 或其他 repo（保持 IPC → repo → shared 单向依赖）。
+- **`transactions.repo` 不动账户余额**（CLAUDE.md 约束），余额变更只走 `recordBalance`。这层职责边界在 Phase 5 handler 层不再可变。
+- **Phase 4 工程指标**：
+  - 137 tests pass / 20 test files
+  - 6 个 repo 文件 / 6 integration test 文件 / 1 共享 helper
+  - 0 BLOCKING / 0 IMPORTANT 全程
+  - lint + typecheck (web + node) 全绿
+  - 1 个 plan body 错误被 implementer 修正（Task 3.3 测试断言 UTF-16 vs 拼音排序）
+
 ---
 
 ## 文件结构总览
