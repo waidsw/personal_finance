@@ -6,6 +6,7 @@ import {
   updateCategory,
   deleteCategory,
 } from '@main/repo/categories';
+import { createAccount } from '@main/repo/accounts';
 
 describe('categories repo', () => {
   it('listCategories 返回 5 个预置 + 自定义', () => {
@@ -53,7 +54,16 @@ describe('categories repo', () => {
     expect(listCategories(db)).toHaveLength(0);
   });
 
-  it.skip('deleteCategory 有关联账户报 CONFLICT (Task 4.2 完成后取消 skip)', () => {
-    // Will be enabled after Task 4.2 lands `createAccount`.
+  it('deleteCategory 有关联账户报 CONFLICT', () => {
+    const db = makeDb();
+    const c = createCategory(db, { name: '加密', kind: 'asset' });
+    createAccount(db, {
+      name: '钱包',
+      categoryId: c.id,
+      initialBalance: 0,
+      balanceDate: '2026-05-01',
+      note: null,
+    });
+    expect(() => deleteCategory(db, { id: c.id })).toThrow('CONFLICT');
   });
 });
