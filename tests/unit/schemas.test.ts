@@ -53,11 +53,25 @@ describe('CreateAccountInput', () => {
       }),
     ).toThrow();
   });
+  it('拒绝空字符串 categoryId', () => {
+    expect(() =>
+      CreateAccountInput.parse({
+        name: '招行卡',
+        categoryId: '',
+        initialBalance: 0,
+        balanceDate: '2026-05-14',
+        note: null,
+      }),
+    ).toThrow();
+  });
 });
 
 describe('UpdateAccountInput', () => {
   it('接受仅 id 的输入', () => {
     expect(() => UpdateAccountInput.parse({ id: 'a1' })).not.toThrow();
+  });
+  it('拒绝空字符串 categoryId', () => {
+    expect(() => UpdateAccountInput.parse({ id: 'a1', categoryId: '' })).toThrow();
   });
 });
 

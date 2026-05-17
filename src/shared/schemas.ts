@@ -21,7 +21,7 @@ export type UpdateCategoryInput = z.infer<typeof UpdateCategoryInput>;
 
 export const CreateAccountInput = z.object({
   name: z.string().min(1).max(60),
-  categoryId: z.string(),
+  categoryId: z.string().min(1),
   initialBalance: NonNegInt,
   balanceDate: Ymd,
   note: z.string().nullable(),
@@ -31,7 +31,7 @@ export type CreateAccountInput = z.infer<typeof CreateAccountInput>;
 export const UpdateAccountInput = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(60).optional(),
-  categoryId: z.string().optional(),
+  categoryId: z.string().min(1).optional(),
   note: z.string().nullable().optional(),
 });
 export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
