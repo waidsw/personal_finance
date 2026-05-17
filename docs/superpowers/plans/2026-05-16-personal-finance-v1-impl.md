@@ -152,6 +152,23 @@
 - **`requiredMonthlyGrowth` 同月返回值**：当 `differenceInCalendarMonths(target, asOf) === 0`（同月），命中 `months <= 0` 分支返回 lump-sum diff，语义合理（本月内补齐）。无 follow-up。
 - **`predictEta` 极端小 avgGrowth → 远未来日期**：`Math.ceil(diff / tinyGrowth)` 可能产出几十万月，`addMonths` 不抛错只是给出极远日期，UI 层在 Phase 8 渲染时若想加 "100+ 年" 上限保护可补。当前不动。
 
+**Phase 2 收官（Task 2.4 + 2.5 完成后总结）**：
+
+- **Task 2.4 / 2.5 review 全清，无 follow-up commit**：badge / structure 各自实现仅 ~25 行，spec + quality review 无 BLOCKING / IMPORTANT，NITs 全是偏好性打磨（args 解构、Array.toSorted、empty input 测试等）。
+- **Phase 2 helper 抽取决策：不抽**。`monthly.ts` 的 byAccount 分组仅 ~5 行内联，`goal.ts` 不需要类似工具，`structure.ts` 自有 Map 聚合。**没有跨模块复用形成 DRY 临界**。Phase 4 repo 层若出现重复，再评估抽 `groupBy()` 通用工具。
+- **Phase 2 测试 polish 推迟到 Phase 5 IPC handler 实装时合并补**（避免现在零碎 commit，到 Phase 5 实装 stats handler 时一起加 e2e 级覆盖）：
+  - `goalProgress(start===end)` 退化分支测试
+  - `expectedNetWorth` 中段点 + 负值起点测试
+  - `averageMonthlyGrowth` 函数头 algorithm 注释
+  - `structureByCategory` 空输入测试
+  - `structureByCategory` tie-break 显式断言（V8 排序稳定，但锁住合约）
+- **Phase 2 工程指标**：
+  - 98 tests pass，13 test files
+  - 5 stats 模块共 ~270 行代码 / ~450 行测试（测试/代码 1.67×）
+  - 全程 0 BLOCKING / 0 IMPORTANT，仅 1 个 categoryId fix 在 Task 1.5 触发了 implementer 修复（已闭环）
+  - lint + typecheck (web + node) 全程 0 错误，0 warning
+- **统计纯函数边界已就位**：净资产、月末净资产（半开区间 B4）、目标曲线 + ETA（M10 防"今天"）、6 态徽章状态机、资产结构聚合。Phase 3 DB 层可直接 import 这些函数。**所有函数 clock-free，外部传 `asOf` 参数**，便于 Phase 9 e2e 用 frozen time fixture 测。
+
 ---
 
 ## 文件结构总览
