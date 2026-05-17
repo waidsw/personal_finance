@@ -193,6 +193,23 @@
 - **migrate test 用 `process.cwd()` 解析 migrations 目录**：脆弱性 ACK——如果未来 vitest 配置改变 cwd 或在 monorepo 中跑，测试会找不到 migrations。**Phase 3 末整理或 Phase 4 加更多 integration test 时统一用 `path.resolve(__dirname, '../../drizzle/migrations')`**。当前保留 plan body 写法不动。
 - **migrate test NOT import `runMigrations`**：因为 `migrate.ts` 顶层 `import { app } from 'electron'` 在 node 环境炸。这一约定贯穿后续 main 进程 IPC handler 测试——**handler 测试要分离"业务逻辑 fn"和"Electron wiring fn"**，前者纯函数测，后者由 Playwright e2e 覆盖。Phase 5 注意保持这个边界。
 
+**Task 3.3 → 进入 Phase 4 前的调整**：
+
+- **better-sqlite3 sync API + 显式 `.run()` 落地**：plan body 用 `async`/`await`（drizzle thenable 兼容），落地改为 sync + `.run()` 终结符。**后续 Phase 4 repo 层全部用 sync API**（`db.select().from(t).where(...).get()` / `.all()`、`db.insert(t).values(...).run()`），不要回到 async 风格——better-sqlite3 本身就是同步的，async 是误导。
+- **`PRESETS` 用 `ReadonlyArray` 类型**：编译期防变更。后续若有类似常量数组（如 IPC handler 注册表），沿用此风格。
+- **【Plan body 勘误】 Task 3.3 Step 1 测试断言排序错误**：原 `['信用卡','投资','理财','现金','贷款']` 是按拼音顺序，但 JS `Array.sort()` 默认按 UTF-16 code points。正确排序为 `['信用卡','投资','现金','理财','贷款']`。**已在 commit `1fca7c7` 修正**。这是 plan 草稿的事实错误，不是 implementer 的过失。
+- **【Task 0.5 回溯】 `tsconfig.node.json` `include` 漏 `src/shared/**/*`**：Task 0.5 落地的 `include: ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*"]` 缺少 `src/shared/**/*`，导致 `src/main/db/seed.ts` 通过 `@shared/ids` import 时 `tsc -p tsconfig.node.json` 无法解析（`paths` alias 仅重写 specifier，不把目标文件纳入项目）。**Task 3.3 commit `1fca7c7` 已扩展 include 加上 `src/shared/**/*`**。后续若有新 tsconfig 也要包含。`src/shared` 现在被 `tsconfig.web.json` 和 `tsconfig.node.json` 同时 typecheck，**冗余但有价值**（每端都能本地查到 shared 引用错误）。
+- **【Phase 4 Task 4.1 必做】 Categories repo 必须阻止 preset 改名**：`ensurePresetCategories` 按 name dedupe；如果用户把 "现金" 改为 "钱包"，下次启动 seed 会重新插入新的 "现金"，孤立用户改名后的行。**Phase 4 `updateCategory` 收到 `isPreset=true` 的行时，必须拒绝 name 字段修改**（kind 字段更不能改）。或更严格：禁止任何字段修改 preset 行（spec "可编辑" 倾向于允许 kind/name 之外的元数据，但 v1 没这种字段，所以"完全只读 preset"也可）。倾向后者，留给 Phase 4 实装时确认。
+- **`makeDb()` test helper 可复用**：`tests/integration/seed.test.ts` 抽了 `makeDb()` —— in-memory sqlite + migrate。**Phase 4 repo integration test 全部基于此模式**，避免每个 test file 重复 8 行 setup。若 Phase 4 task 数 ≥ 3 个都用 `makeDb`，**抽到 `tests/integration/_helpers.ts`**。
+- **`new Date().toISOString()` 同一 seed 调用内共用**：5 个预置 category 共享同一 `createdAt`，刻意为之（语义上"批量出生"）。后续 repo 层的 `createCategory` / `createAccount` / ... 也保持"每次调用各算各的 now"风格——一致性是 main 进程的责任。
+- **Phase 3 工程指标汇总**：
+  - DB schema：5 表 + 5 index + 1 partial unique；首版 migration 自动生成
+  - 3 个 main 进程文件（`paths.ts` / `db/client.ts` / `db/migrate.ts`）+ 1 个 seed 文件
+  - 2 个 integration test（migration + seed），101 tests pass / 14 test files
+  - 0 BLOCKING / 0 IMPORTANT，触发 1 个 `tsconfig.node.json` include 补丁（实质修复 Task 0.5 漏洞）
+  - 触发 1 次 `pnpm rebuild better-sqlite3`（NODE_MODULE_VERSION 140 vs 127），首次跑 main 测试的固定动作
+- **Phase 4 起按 `makeDb()` 范式**：Phase 4 6 个 repo task (categories / accounts / transactions / snapshots / goals / stats) 全部用 `makeDb()` + sync drizzle API；每个 task 用 fresh `:memory:` DB，相互隔离。
+
 ---
 
 ## 文件结构总览
