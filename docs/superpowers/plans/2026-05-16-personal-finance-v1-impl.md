@@ -132,6 +132,26 @@
 - **Test 覆盖延期补**：`tests/unit/ipc-contract.test.ts` 当前 6/23 channel 类型测试 + Channels 唯一 + ErrCodes shape，共 8 个。**Phase 5 IPC handler 实装时给 `StatsDashboard` / `StatsGoalDetail` / `CsvExport` 各加一个 `expectTypeOf` round-trip**（这三个 in/out 类型最复杂、最易漂）；同时加 type-level 校验 `type _ChannelsCovered = Exclude<ChannelName, keyof IpcMap> extends never ? true : never; expectTypeOf<_ChannelsCovered>().toEqualTypeOf<true>()`，确保新增 channel 必须同步加入 IpcMap。
 - **`Account` 类型在 contract.ts 未使用**：plan body line 1483 imports 了 `Account` 但通篇未引用（IPC 全用 `AccountWithKind`）。落地代码已正确省略，不需要修。
 
+**Task 2.2 → 进入 Task 2.3 前的调整**：
+
+- **monthly.ts JSDoc 译英 + 防御注释已落地**（commit `885e617`）。`nextMonthStart` JSDoc 改英文合规 CLAUDE.md "代码注释统一英文"；`pick` 循环加防御注释 `Ascending sort + strict < half-open upper bound: do not change to <= or findLast`，防止后续优化破坏 B4 半开区间。
+- **B4 半开区间已经测试守卫**：Task 2.2 自加的"2 月（28 天）月末快照应归入 2 月"断言会在退回字符串 `<= '-31'` 时立刻 RED，无需额外巡查。
+- **同账户同月多快照取最新**：Task 2.2 自加测试已锁定升序排序 + 覆盖式 `pick` 行为。
+- **Phase 2 末统一抽 helper**：若 `goal.ts` / `monthly.ts` 双方都需要"按账户分组快照"或"按日期升序排序"工具，**Phase 2.5 收尾前评估是否抽 `groupByAccount` / `pickLatestBefore` 到 `src/shared/stats/_helpers.ts`**。目前各自实现量 < 10 行，未到 DRY 临界。
+
+**Task 2.3 → 进入 Task 2.4 前的调整**：
+
+- **predictEta 测试精确化已落地**：`expect(eta).toBe('2028-09-14')` 取代弱 regex 断言。`ceil(30,000,000 / 1,100,000) = 28` 个月，从 `2026-05-14` 起算固定。后续 averageMonthlyGrowth 公式若改动会触发明确 diff。
+- **5 个测试 NIT 推迟到 Phase 2 收尾批量补**（Task 2.5 完成后单独 commit）：
+  - `goalProgress` 当 `start === end` 退化分支（plan body 已有 `if (end <= start) return 1` 保护，无测试 lock）
+  - `expectedNetWorth` 中段点（`asOf` 在 start/target 之间）测试，目前只测两端
+  - `expectedNetWorth` 负值起点（如 start=-10000, target=0）锁定 `Math.round` 在负数附近行为
+  - `averageMonthlyGrowth` 函数顶部加 algorithm 头部注释（walk-back preferredN, skip nulls, fallback to earliest valid）
+  - `goalProgress` "中段" 测试用 `toBeCloseTo` 取代 `toBeGreaterThan/toBeLessThan` 区间断言
+- **`TrendPoint` interface 已 export**：成为 Phase 5 `stats.dashboard` / `stats.goalDetail` handler 的标准 trend 数据形状。Phase 4 repo 层 `stats.ts` 查询直接构造 `TrendPoint[]`。
+- **`requiredMonthlyGrowth` 同月返回值**：当 `differenceInCalendarMonths(target, asOf) === 0`（同月），命中 `months <= 0` 分支返回 lump-sum diff，语义合理（本月内补齐）。无 follow-up。
+- **`predictEta` 极端小 avgGrowth → 远未来日期**：`Math.ceil(diff / tinyGrowth)` 可能产出几十万月，`addMonths` 不抛错只是给出极远日期，UI 层在 Phase 8 渲染时若想加 "100+ 年" 上限保护可补。当前不动。
+
 ---
 
 ## 文件结构总览

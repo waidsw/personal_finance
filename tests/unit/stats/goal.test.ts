@@ -91,14 +91,14 @@ describe('requiredMonthlyGrowth', () => {
 });
 
 describe('predictEta', () => {
-  it('正常增长 → 给出 YYYY-MM-DD', () => {
+  it('正常增长 → 精确日期 (ceil(30M/1.1M)=28 个月 → 2028-09-14)', () => {
     const eta = predictEta({
       currentNetWorth: 70000000,
       targetNetWorth: 100000000,
       averageMonthlyGrowth: 1100000,
       asOf: '2026-05-14',
     });
-    expect(eta).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(eta).toBe('2028-09-14');
   });
   it('增长 ≤ 0 → null（无法达成）', () => {
     expect(
