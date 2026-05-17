@@ -112,6 +112,17 @@
 - **Task 0.5 必做**：plan body Task 0.5 Step 1 代码块当前只示意 `@renderer/*`，需扩成三个 alias `@shared` `@main` `@renderer` **全部** 写入 `tsconfig.node.json` 和 `tsconfig.web.json`（m1 修订原文已要求三处 tsconfig 都加，本条仅强调"alias 三全"）。否则 main 测试代码 `import '@shared/...'` 时 `pnpm typecheck:node` 会报 module not found。
 - **可选**：`vitest.config.ts` 的 `__dirname` 当前能用（vitest 4 注入 shim），但未来若 `package.json` 加 `"type": "module"` 会炸。Task 0.5 可顺手把 alias path 改为 `path.resolve('./src/...')` 风格（vite/vitest CWD 始终是项目根，不依赖 `__dirname`）。非紧急。
 
+**Task 1.5 → 进入 Task 1.6 前的调整**：
+
+- **zod v4.4.3 仍兼容 `{ message }`**：v4 段早期记录写 "v4 必须改为 `error`"，实测 v4.4.3 在 runtime + TS 层都接受 `{ message }`（`tsc --noEmit` 0 错）。**修订：本 plan 后续涉及 zod refine 的代码块继续用 `{ message }` 即可，不需要切 `error`。** Task 0.2 段 zod 那条 follow-up 视为过期。
+- **`categoryId` 必须 `.min(1)`（review fix）**：plan body Task 1.5 Step 2 写的 `categoryId: z.string()`（无 min）会让空字符串穿透到 DB（未初始化 `<select>` 是真实 UI bug 来源）。落地代码已修复为 `z.string().min(1)`，commit `4bb0dba fix(shared): categoryId 拒绝空字符串`。后续 plan body 引用 `CreateAccountInput` / `UpdateAccountInput` 时按已修订版本理解。
+- **`Id` const 暂不引入**：plan body 顶部声明 `const Id = z.string().min(1)` 但通篇没用上，落地代码也省略。Phase 2+ 若 id 字段触及 ≥ 8 处再统一抽 `Id`，当前 6 处 inline 可接受。
+- **3 个 NIT deferred**（review 接受不阻塞）：
+  - `Ymd` regex `/^\d{4}-\d{2}-\d{2}$/` 接受 `2026-13-32` / `0000-00-00`。spec 只要求格式，不要求日历有效性，保留；若 Phase 3 DB 层发现 garbage 日期再升级为 `z.iso.date()`。
+  - `new Date().toISOString().slice(0, 10)` 取 UTC 日期，亚洲早晨可能误判"今天"。单用户本地桌面应用窗口极小，handler 层 fake-time 测试时需注意；现状不改。
+  - `UpdateTransactionInput` / `UpdateGoalInput` 无直接正向测试，由 `.and()` 隐式覆盖。Phase 5 IPC handler 测试会显式触发，届时若发现组合 refine 漏 case 再补。
+- **Task 1.6+ 共享决策**：`schemas.ts` 已建立 `Create*` + `Update* = Create.and({ id: z.string().min(1) })` 的统一组合模式，handler 解析时直接 `Schema.parse(payload)` 即可；error 走 zod 默认 `error.issues[].path` 给 UI。Task 1.6 IPC contract 设计要为这个错误形状预留位置（`IpcResult` 的 `error.details?` 字段考虑携带 zod issue 数组）。
+
 ---
 
 ## 文件结构总览
