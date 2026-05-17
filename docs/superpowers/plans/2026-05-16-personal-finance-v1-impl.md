@@ -123,6 +123,15 @@
   - `UpdateTransactionInput` / `UpdateGoalInput` 无直接正向测试，由 `.and()` 隐式覆盖。Phase 5 IPC handler 测试会显式触发，届时若发现组合 refine 漏 case 再补。
 - **Task 1.6+ 共享决策**：`schemas.ts` 已建立 `Create*` + `Update* = Create.and({ id: z.string().min(1) })` 的统一组合模式，handler 解析时直接 `Schema.parse(payload)` 即可；error 走 zod 默认 `error.issues[].path` 给 UI。Task 1.6 IPC contract 设计要为这个错误形状预留位置（`IpcResult` 的 `error.details?` 字段考虑携带 zod issue 数组）。
 
+**Task 1.6 → 进入 Phase 2 前的调整**：
+
+- **`IpcError.details?: unknown` 已落地**：commit `4ee5867` 按 Task 1.5 follow-up 决策给 `IpcError` 加了 `details?: unknown` + JSDoc。Phase 5 IPC handler 在 catch zod error 时统一塞 `error.issues` 进 `details`，renderer 用 `as z.ZodIssue[]` 拆。Phase 5 必须实现。
+- **`MonthSummary` 命名风格混用 deferred**：`income/expense/investmentReturn/netFlow`（camelCase）与 `income_count/expense_count/investmentReturn_count/transfer_count`（snake_case）并存，plan body 设计如此。落地保留。**Phase 5 实现 `transaction.monthSummary` handler 时统一收敛为 camelCase（`incomeCount` / `expenseCount` / `investmentReturnCount` / `transferCount`）**，同步改 contract.ts；prefer 一次性改、不要部分修。
+- **`TransactionFilter.type` 'all' 字面量与 `TransactionType` 漂移**：filter 用了 `'all' | 'income' | 'expense' | 'investment_return' | 'transfer'` 自己列一遍，未来加 txn type 时两边会漂。**Phase 5 实现 `transaction.list` handler 前改为 `type?: TransactionType | 'all'`**（或更激进：去掉 `'all'`，沿用 `undefined` 表示"无过滤"，与同一接口的 `from/to/accountId` 一致）。
+- **`import type { Channels }` 在 verbatimModuleSyntax 下会炸**：当前 tsconfig 没开 `verbatimModuleSyntax`，工作正常。如未来开启，`[Channels.X]` 在 `interface IpcMap` 里作为计算 key 会被擦掉报错。**若 Phase 7 renderer 引入 ESLint 规则 `consistent-type-imports` 配合 `verbatimModuleSyntax`，把 contract.ts 第 13 行改回 `import { Channels } from './channels'`**。当前不动。
+- **Test 覆盖延期补**：`tests/unit/ipc-contract.test.ts` 当前 6/23 channel 类型测试 + Channels 唯一 + ErrCodes shape，共 8 个。**Phase 5 IPC handler 实装时给 `StatsDashboard` / `StatsGoalDetail` / `CsvExport` 各加一个 `expectTypeOf` round-trip**（这三个 in/out 类型最复杂、最易漂）；同时加 type-level 校验 `type _ChannelsCovered = Exclude<ChannelName, keyof IpcMap> extends never ? true : never; expectTypeOf<_ChannelsCovered>().toEqualTypeOf<true>()`，确保新增 channel 必须同步加入 IpcMap。
+- **`Account` 类型在 contract.ts 未使用**：plan body line 1483 imports 了 `Account` 但通篇未引用（IPC 全用 `AccountWithKind`）。落地代码已正确省略，不需要修。
+
 ---
 
 ## 文件结构总览
