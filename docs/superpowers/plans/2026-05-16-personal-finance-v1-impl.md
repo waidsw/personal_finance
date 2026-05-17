@@ -169,6 +169,30 @@
   - lint + typecheck (web + node) 全程 0 错误，0 warning
 - **统计纯函数边界已就位**：净资产、月末净资产（半开区间 B4）、目标曲线 + ETA（M10 防"今天"）、6 态徽章状态机、资产结构聚合。Phase 3 DB 层可直接 import 这些函数。**所有函数 clock-free，外部传 `asOf` 参数**，便于 Phase 9 e2e 用 frozen time fixture 测。
 
+**Task 3.1 → 进入 Task 3.2 前的调整**：
+
+- **drizzle 索引用数组返回**：plan body `(t) => ({ idx: ... })` 已落地为 `(t) => [index(...).on(...)]`（drizzle v0.45 推荐），生成 SQL 等价。后续 schema 变更跟随这个风格。
+- **partial unique `WHERE` 子句已成功生成**：drizzle-kit 输出 `CREATE UNIQUE INDEX "uniq_goal_active" ON "goals" ("is_active") WHERE "goals"."is_active" = 1;`。drizzle v0.45 用 fully-qualified 列名表达式，sqlite 接受。
+- **`DEFAULT false` 字面量**：drizzle-kit 生成的 DDL 包含 `DEFAULT false` 而非 `DEFAULT 0`。SQLite 在 column-constraint 表达式语境下把 `false` 解析为 0（亲和性规则），better-sqlite3 + drizzle boolean mode 圆环读写正常。**升级 drizzle-kit 时需复测**——若改为 `DEFAULT 0` 是改进，反之保持也行。
+- **FK `onDelete` 默认 `NO ACTION`**：当前 DB 层无显式 `onDelete: 'restrict'` 标注。归档 not delete 的 UX 让 DB 默认行为可接受，但 **Phase 4 repo 层物理删除时必须自行检查关联数据**（CLAUDE.md "关联数据的账户/类别 阻止物理删除，仅提供归档"已经约束）。未来若想 DB 兜底，可加 `.references(...., { onDelete: 'restrict' })`。
+- **`amount > 0` 无 DB-level CHECK**：依赖 zod (`PositiveInt`) + repo 层。v1 接受；Phase 5 IPC handler 是最后一道防线。
+- **migration 文件名 `0000_lumpy_stingray.sql`**：drizzle-kit 自动取名。后续若要规范化（`0000_initial_schema.sql`），用 `drizzle-kit generate --name initial_schema`。当前不动。
+- **5 个 `$inferSelect` 类型已 export**（`DbCategory` / `DbAccount` / `DbTransaction` / `DbSnapshot` / `DbGoal`），Phase 4 repo 层直接 import；与 `src/shared/domain.ts` 的应用层类型在 Phase 4 repo 转换处映射（DB row → domain object）。
+
+**Task 3.2 → 进入 Task 3.3 前的调整**：
+
+- **首次跑 main 进程测试需 `pnpm rebuild better-sqlite3`**：better-sqlite3 prebuild 默认匹配 Electron 的 NODE_MODULE_VERSION (140)，vitest 直接跑 system Node (127) 会触发 `Error: The module ... requires NODE_MODULE_VERSION 140`。修复：`pnpm rebuild better-sqlite3` 后 vitest 通过。**未来加入 `package.json` postinstall 或 CI 步骤可自动化**：
+  ```jsonc
+  // 选项 A：postinstall 自动 rebuild（每次 install 都执行）
+  "scripts": { "postinstall": "pnpm rebuild better-sqlite3" }
+  // 选项 B：vitest 跑前确保 rebuild（更精准）
+  "scripts": { "pretest": "pnpm rebuild better-sqlite3 --silent" }
+  ```
+  当前不自动化（开发流首次 setup 文档化即可），等 CI 上线时一起处理。
+- **`createDb(filename)` 返回 `{ db, sqlite }` 双 handle**：Phase 4 repo 主要用 `db`（drizzle 类型推断），但 shutdown 时需 `sqlite.close()`。**Phase 6/7 写 main 进程 bootstrap 时记得在 `before-quit` 关 sqlite handle**，避免 dirty shutdown 留 .db-wal/.db-shm。
+- **migrate test 用 `process.cwd()` 解析 migrations 目录**：脆弱性 ACK——如果未来 vitest 配置改变 cwd 或在 monorepo 中跑，测试会找不到 migrations。**Phase 3 末整理或 Phase 4 加更多 integration test 时统一用 `path.resolve(__dirname, '../../drizzle/migrations')`**。当前保留 plan body 写法不动。
+- **migrate test NOT import `runMigrations`**：因为 `migrate.ts` 顶层 `import { app } from 'electron'` 在 node 环境炸。这一约定贯穿后续 main 进程 IPC handler 测试——**handler 测试要分离"业务逻辑 fn"和"Electron wiring fn"**，前者纯函数测，后者由 Playwright e2e 覆盖。Phase 5 注意保持这个边界。
+
 ---
 
 ## 文件结构总览
