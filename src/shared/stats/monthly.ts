@@ -13,8 +13,9 @@ export interface MonthlyPoint {
   actual: number | null;
 }
 
-/** 半开区间上界：返回下个月 1 号的 YYYY-MM-DD，作为 `< cutoff` 的排他上界。
- *  避免 `<= '${monthKey}-31'` 对 2/4/6/9/11 月的字符串比较误判。 */
+/** Exclusive upper bound for the half-open interval: returns the YYYY-MM-DD of
+ *  the first day of the next month. Used with `<` (strict) comparison to avoid
+ *  the `<= '${monthKey}-31'` bug on Feb/Apr/Jun/Sep/Nov string comparisons. */
 function nextMonthStart(monthKey: string): string {
   return toYmd(addMonths(parseYmd(`${monthKey}-01`), 1));
 }
@@ -46,6 +47,8 @@ export function monthlyNetWorth(args: {
     let anyAccountHasSnapshot = false;
     for (const acc of active) {
       const arr = byAccount.get(acc.id) ?? [];
+      // Ascending sort + strict `<` half-open upper bound: do not change to
+      // `<=` or `findLast` — both would break the half-open interval semantics.
       let pick: BalanceSnapshot | null = null;
       for (const s of arr) {
         if (s.snapshotDate < cutoff) {
