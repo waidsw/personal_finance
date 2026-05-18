@@ -292,6 +292,46 @@
   - lint + typecheck (web + node) 全绿
   - 1 个规范实质修正（中文注释 → 英文，紧贴 Task 2.2 风格）
 
+**Phase 6 收官（Task 6.1 完成）**：
+
+- **Preload bridge 落地**：`src/preload/index.ts` + `src/preload/index.d.ts`，contextBridge 暴露 `window.api.invoke<T>(channel, input)`，类型 `ChannelName` 来自 `@shared/ipc/channels`。
+- **`Api` interface 内联在 `.d.ts` 而非 import**：避开 TS6307 跨 project 边界（`.ts` 在 main/node 项目，`.d.ts` 被 web 项目消费）。两边 shape 必须保持一致（2 行结构，drift 风险低）。
+- **`tsconfig.web.json` include 扩展加 `src/shared/**/*`**：与 Task 3.3 `tsconfig.node.json` 同类修复——`paths` alias 只重写 specifier，目标文件必须在 include 才能解析。**第二次出现类似漏洞**，记录"凡新增 tsconfig 都要包含 `src/shared/**/*`"。
+- **scaffold `Window.electron: ElectronAPI` 暂留**：Phase 7 已清掉 scaffold demo 页面，但 preload `.d.ts` 仍声明 `electron` 字段，Phase 9 收尾可去除。
+
+**Phase 7 收官（Task 7.1-7.6 全部完成）**：
+
+- **renderer 骨架完整就位**：6 个 task 覆盖 mockup 样式引入 / 路由 / IPC client / UI 原子 / SVG 图表 / MonthPicker。共 ~750 行业务代码，配合 1700 行复制的 mockup CSS。**全程 0 BLOCKING / 0 IMPORTANT**，180 tests 不变（renderer 无 unit test，靠 Phase 9 Playwright e2e 验）。
+- **Phase 7 模式确立**：
+  - 每个 component 显式 `: React.JSX.Element` 返回类型（ESLint `explicit-function-return-type` 强制）
+  - 命名 export，无 `React.FC`，无 default export 除页面组件
+  - inline SVG 图表（无 chart 库），24×24 viewBox + `stroke="currentColor"`
+  - 数据流：page → `useXxxQuery` / `useXxxMutation` hook → `invoke<C>(channel, input)` → `window.api.invoke()` → IPC main
+  - 错误统一抛 `IpcError` 类（带 `code: ErrCode`），React Query 自动 catch
+  - 4 个 **split invalidator** 域：account / transaction / goal / category（M8）；transaction 不动 stats（流水不参与统计）
+- **类型流端到端**：renderer 通过 `IpcInput<typeof Channels.X>` / `IpcOutput<typeof Channels.X>` 拿到全栈类型推断；新增 channel 时 contract.ts → handler → preload → renderer hook 单点串通。
+- **plan body 与 renderer scaffold 路径分歧**：plan body 写 `src/renderer/components/...`，实际 `src/renderer/src/components/...`。落地全部走 scaffold 路径，`@renderer/*` alias 屏蔽差异（v4 段 Task 0.1 follow-up 已锁）。
+- **plan body 小遗漏修复**：
+  - Task 7.2 Sidebar labels 英文 vs page titles 中文（"Dashboard / Accounts" vs "资产看板 / 账户"），与 mockup 一致性应进一步验证；Phase 8 实装页面时若发现 mockup 全中文，sidebar 跟着改中文。**记录但不动**。
+  - Task 7.3 plan body 漏 `useDeleteAccountMutation` + `useDeleteGoalMutation`（channels 在 contract 里都存在），implementer 自补，与 transaction/category delete 对称。
+  - Task 7.6 plan body `import { format, addMonths } from 'date-fns'` 但未使用，implementer 删除。
+- **Phase 7 累积 NIT 列表（推迟到 Phase 8 / Phase 9 polish 或 Phase 8 实装时按需）**：
+  - `qk.transactions(filter: object)` 用宽 `object` 类型，可改 `IpcInput<typeof Channels.TransactionList>` 增强 key 类型
+  - `qk.goal()` zero-arg factory vs `qk.categories` bare const 风格不一致（都能稳定 serialize）
+  - `useSnapshotsQuery` disabled 状态仍 allocate `['snapshots','']` key（devtools 噪音，无 runtime 风险）
+  - `Modal` 用 `onMouseDown` 而非 `onClick`（语义上更鲁棒——避免拖出释放误关；与 plan body 文案 "backdrop click" 不完全一致但功能正确）
+  - `StatusBanner` `no_goal` / `no_data` 用 `amber` tone，CLAUDE.md 文案描述为"灰色"——若 mockup 实际灰色，需调整 `--gray` 变体
+  - `KpiCard` `delta` 永远 `kpi__delta--neutral`，正负差额视觉无差异（消费者通过 children 自定义样式）
+  - `Button` `filter(Boolean)` 拼 class 略 clunky，可换 clsx-style 条件 spread
+  - `Field` hint/error 嵌套三元可读但可抽
+- **Phase 7 工程指标**：
+  - 180 tests pass（renderer 无 unit test）
+  - 14 个 renderer 文件（Sidebar/PageHeader/9 atoms/4 charts/MonthPicker）+ 5 placeholder pages + 3 lib（ipc/keys/queries）+ 1 App.tsx + 1 main.tsx + 1 styles.css
+  - 0 BLOCKING / 0 IMPORTANT 全程
+  - lint + typecheck (web + node) 全绿
+  - `src/renderer/src/lib/queries.ts` 共 21 hooks (8 query + 13 mutation) + 4 split invalidators
+- **Phase 8 准备就绪**：所有 5 主页面占位已存在，调用 `useXxxQuery/Mutation` 即可。Phase 8 每个 task 负责一个页面 + 该页面的 modals。
+
 ---
 
 ## 文件结构总览
