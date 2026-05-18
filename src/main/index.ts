@@ -1,74 +1,91 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron';
-import { join } from 'path';
+import { app, BrowserWindow, shell } from 'electron';
+import { join } from 'node:path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
-import icon from '../../resources/icon.png?asset';
+import type Database from 'better-sqlite3';
+import { initLogging } from './logging';
+import { createDb } from './db/client';
+import { runMigrations } from './db/migrate';
+import { ensurePresetCategories } from './db/seed';
+import { dbPath } from './paths';
+import { registerCategoryHandlers } from './ipc/handlers/categories';
+import { registerAccountHandlers } from './ipc/handlers/accounts';
+import { registerTransactionHandlers } from './ipc/handlers/transactions';
+import { registerGoalHandlers } from './ipc/handlers/goals';
+import { registerStatsHandlers } from './ipc/handlers/stats';
+import { registerCsvHandlers } from './ipc/handlers/csv';
+
+const log = initLogging();
+
+let sqliteRef: Database.Database | null = null;
 
 function createWindow(): void {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 1024,
+    minHeight: 700,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
+      contextIsolation: true,
     },
   });
-
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show();
-  });
-
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
+  win.on('ready-to-show', () => win.show());
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
     return { action: 'deny' };
   });
-
-  // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
+    win.loadURL(process.env['ELECTRON_RENDERER_URL']);
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+    win.loadFile(join(__dirname, '../renderer/index.html'));
   }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron');
+  electronApp.setAppUserModelId('com.personalfinance');
+  app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w));
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window);
-  });
+  try {
+    const { db, sqlite } = createDb(dbPath());
+    sqliteRef = sqlite;
+    runMigrations(db);
+    ensurePresetCategories(db);
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'));
+    registerCategoryHandlers(db);
+    registerAccountHandlers(db);
+    registerTransactionHandlers(db);
+    registerGoalHandlers(db);
+    registerStatsHandlers(db);
+    registerCsvHandlers(db);
+
+    log.info('App bootstrap success, DB at', dbPath());
+  } catch (e) {
+    log.error('Bootstrap failed', e);
+    app.exit(1);
+    return;
+  }
 
   createWindow();
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
+  app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  if (process.platform !== 'darwin') app.quit();
 });
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
+// v4 段 Task 3.2 follow-up: close sqlite cleanly on quit to flush WAL.
+app.on('before-quit', () => {
+  if (sqliteRef) {
+    try {
+      sqliteRef.close();
+    } catch (e) {
+      log.warn('sqlite.close failed', e);
+    }
+    sqliteRef = null;
+  }
+});
