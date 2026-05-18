@@ -78,7 +78,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-// v4 段 Task 3.2 follow-up: close sqlite cleanly on quit to flush WAL.
+// Close sqlite cleanly on quit to flush the WAL and prevent dirty shutdown.
 app.on('before-quit', () => {
   if (sqliteRef) {
     try {

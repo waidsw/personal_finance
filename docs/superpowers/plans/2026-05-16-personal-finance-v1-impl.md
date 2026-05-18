@@ -257,6 +257,41 @@
   - lint + typecheck (web + node) 全绿
   - 1 个 plan body 错误被 implementer 修正（Task 3.3 测试断言 UTF-16 vs 拼音排序）
 
+**Phase 5 收官（Task 5.1-5.8 全部完成）**：
+
+- **8 个 IPC 任务全部落地**：1 wrap 框架 + 6 handler 文件（categories / accounts / transactions / goals / stats / csv）+ 1 主进程入口 bootstrap。共 ~600 行业务代码 + ~600 行 integration test。**全程 0 BLOCKING / 0 IMPORTANT**，180 tests 全部 pass。
+- **Phase 5 模式确立**：
+  - `wrap(schema, async (input, event) => repo.fn(db, input))` 单层 zod 校验 + 错误码映射
+  - `IpcError.details: parsed.error.issues` 携带 zod 全量 issue 数组（v4 段 Task 1.6 follow-up 落地）
+  - `KNOWN_CODES` set 含 4 项 ErrCode（Validation/NotFound/Conflict/UserCanceled）；其他字符串降级为 UNKNOWN
+  - handler 是真 thin shim，**无业务逻辑泄漏**到 handler 层
+  - handler 接收 `event: IpcMainInvokeEvent` 第 2 参（M3）；CSV handler 用 `BrowserWindow.fromWebContents(event.sender)` 替代脆弱的 `getFocusedWindow`
+  - 每个 handler test 用 `wrap()` 重构 + fake `IpcMainInvokeEvent` 直接调，**不 import 任何 `registerXxxHandlers`**（避免 vitest node 环境拉 electron）
+- **`ensurePresetCategories` 在 bootstrap sync 调用**：plan body 写 `await` 是误导，落地正确去 await。
+- **`sqliteRef` + `before-quit` 关 sqlite handle**：bootstrap 末尾保留 `sqliteRef`，`before-quit` listener 调 `sqlite.close()` 做 WAL flush（v4 段 Task 3.2 follow-up 落地）。
+- **bootstrap try/catch + `app.exit(1)`**：DB 初始化或 handler 注册失败时整应用退出，避免半破窗口。
+- **scaffold 默认 icon 被移除**：plan body 没引用 `?asset` icon import，落地清理掉了；后续 Linux 打包补 `BrowserWindow({ icon })` 时再加回。
+- **package.json `build` 段已加**：electron-builder `extraResources` 包含 `drizzle/migrations`，打包后 `process.resourcesPath/drizzle/migrations` 可被 `runMigrations` 读取。**v1 不强求出包**，配置先备好。
+- **【实质规范修正】 Task 5.8 中英混排注释已英文化**：commit `58b3047` 后做了一行修复，把 `// v4 段 Task 3.2 follow-up: ...` 改为纯英文 `// Close sqlite cleanly on quit to flush the WAL and prevent dirty shutdown.`，合规 CLAUDE.md "代码注释统一英文"。**与 Task 2.2 monthly.ts JSDoc 翻译同一类问题**——后续若再出现 plan body 的中文注释，implementer 应主动译英。
+- **Phase 5 累积 NIT 列表（推迟到 Phase 6/7 implant 时按需收紧，或单独 polish task）**：
+  - **schema 复用缺口**：`z.object({ id: z.string().min(1) })` 在 4 个 handler 文件（category/account/transaction/goal/csv）内联重复 6 次。建议抽 `IdInput` 到 `@shared/schemas`；同理 `MonthKey = z.object({ monthKey: z.string().regex(/^\d{4}-\d{2}$/) })` 在 transactions/stats handler 重复，可抽 `MonthKeyInput`。
+  - **TransactionFilter schema 双份维护**：handler 内 `ListFilter` 和 `@shared/ipc/contract.ts` `TransactionFilter` 各定义一份，Phase 5 改 enum 漏改一边的风险。建议把 ListFilter zod 抽到 `@shared/schemas` + `z.infer<>` 替代手写 TransactionFilter interface（v4 段 Task 1.6 follow-up 中已记录 `TransactionFilter.type 'all' 字面量漂移` 也属同一类）。
+  - **handler 注册回归保护缺口**：没有 smoke test 断言 `ipcMain.eventNames()` 含全部 23 个 channel。Phase 9 Playwright e2e 会间接验证；可考虑加一个轻量 smoke。
+  - **wrap async rejection 路径未测**：所有 throw 测试都是同步 throw，没有覆盖 `async () => Promise.reject(...)` 的异步拒绝场景；wrap 内 `await fn()` 应该 catch 异步 reject，但无 test lock。
+  - **`whenReady().then(...)` 无 `.catch`**：bootstrap try/catch 已经处理，但末尾链 `.catch(log.error)` 是防御性 hardening。
+  - **`electron-log` console level 'debug' 在 packaged build 未 gate by `is.dev`**：production 通常无 attached console，影响小，但 `console.level = is.dev ? 'debug' : 'warn'` 更干净。
+  - **`logging.ts` 用 `import path from 'node:path'`，`index.ts` 用 `import { join }`**：风格不一致，影响阅读。
+  - **CSV NIT**：`escape()` 不处理 `\r`；同日重复导出会静默覆盖（`personal-finance-export-YYYY-MM-DD` 时间戳粒度太粗）；空表写零字节文件而非纯表头行；`BrowserWindow.fromWebContents` 实际不会返回 null 的双分支冗余。**全部低风险**。
+  - **`ErrCode` `as` cast in `wrap`**：`KNOWN_CODES.has(message)` TS 无法 narrow，`as ErrCode` 必要。可换为 `KNOWN_CODES: Set<ErrCode>`，narrow 更优但语义等价。
+  - **`accounts.snapshots` `limit` 上限 50 是魔法数字**：建议提到 `@shared/ipc/limits.ts` 或 schema 集中维护，未来 Transactions list 也会用类似 cap。
+- **Phase 5 IPC contract 现已锁定**：23 个 channel + 5 个 ErrCode + IpcResult 三态 discriminated union + `IpcError.details?: unknown` 全部就位。Phase 6 preload 直接 wrap `ipcRenderer.invoke(channel, input)`，Phase 7+ renderer 通过 `window.api.invoke<T>(...)` 调用。
+- **Phase 5 工程指标**：
+  - 180 tests pass / 27 test files（Phase 5 增 43 tests）
+  - 8 个 handler + bootstrap 文件 + 1 logging 文件 / 7 integration test 文件
+  - 0 BLOCKING / 0 IMPORTANT 全程
+  - lint + typecheck (web + node) 全绿
+  - 1 个规范实质修正（中文注释 → 英文，紧贴 Task 2.2 风格）
+
 ---
 
 ## 文件结构总览
