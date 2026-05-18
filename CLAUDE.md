@@ -78,6 +78,7 @@ v1 已确定的选型。后续 writing-plans / 实现阶段以此为基线，调
 - **Drizzle ORM** + **better-sqlite3**（同步 API、Electron 标配）
 - 迁移：**drizzle-kit generate**，应用启动时自动 apply pending migrations
 - **zod** 校验 IPC 入参（schema 写在 `src/shared` 跨进程复用）
+- **迁移文件必须手工 review**：drizzle-kit 在字段重命名场景下会产 DROP+ADD（丢数据），不能盲跑 `pnpm db:generate && git commit`；schema 改动后先 diff `drizzle/migrations/` 的新文件，必要时人工改 SQL（如 ALTER TABLE ... RENAME COLUMN）。
 
 **IPC**
 - **Vanilla `ipcMain.handle` / `ipcRenderer.invoke`** + 手写共享类型 contract（`src/shared/ipc/*.ts`）
@@ -134,14 +135,15 @@ docs/          spec、mockups、ADR
 
 ## 开发命令
 
-待 `pnpm create electron-vite` 脚手架落地后补全。预期：
-
 - `pnpm dev` —— 启动 Electron 开发循环（main + renderer 同时热重载）
-- `pnpm test` —— Vitest
-- `pnpm test:e2e` —— Playwright
+- `pnpm test` —— Vitest 单测 + 集成测试
+- `pnpm test:watch` —— Vitest watch 模式
+- `pnpm test:coverage` —— 覆盖率
+- `pnpm test:e2e` —— Playwright e2e（先 build 再跑）
 - `pnpm lint` —— ESLint
-- `pnpm db:generate` —— drizzle-kit generate（schema 变更后）
-- `pnpm build` —— electron-builder 打包
+- `pnpm format` —— Prettier 全量格式化
+- `pnpm db:generate` —— drizzle-kit generate（schema 改后跑这条产新迁移）
+- `pnpm build` —— electron-vite build（不打包，仅产物输出到 out/）
 
 ## 提交规范
 
