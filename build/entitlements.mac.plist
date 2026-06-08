@@ -6,6 +6,12 @@
     <true/>
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
     <true/>
+    <!-- Required so the hardened-runtime main process can load the ad-hoc-signed
+         Electron Framework and native modules. Without it dyld rejects the
+         framework with "different Team IDs" and the app crashes on launch.
+         See electron-userland/electron-builder#3940. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
     <key>com.apple.security.cs.allow-dyld-environment-variables</key>
     <true/>
   </dict>
