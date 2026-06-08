@@ -18,7 +18,7 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "pnpm run build && electron-builder --dir",
     "build:win": "pnpm run build && electron-builder --win",
-    "build:mac": "pnpm run build && electron-builder --mac",
+    "build:mac": "pnpm run build && bash scripts/prepare-dmgbuild.sh && CUSTOM_DMGBUILD_PATH=build/.dmgbuild/dmgbuild electron-builder --mac",
     "build:linux": "pnpm run build && electron-builder --linux",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -43,6 +43,7 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
     "@electron-toolkit/eslint-config-ts": "^3.1.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@electron/rebuild": "^4.0.4",
     "@playwright/test": "^1.60.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -91,6 +92,9 @@
   "build": {
     "appId": "com.personalfinance",
     "productName": "Personal Finance",
+    "directories": {
+      "buildResources": "build"
+    },
     "files": [
       "out/**/*",
       "package.json"
@@ -100,6 +104,20 @@
         "from": "drizzle/migrations",
         "to": "drizzle/migrations"
       }
-    ]
+    ],
+    "mac": {
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false
+    },
+    "win": {
+      "executableName": "personal-finance"
+    },
+    "nsis": {
+      "artifactName": "${name}-${version}-setup.${ext}",
+      "shortcutName": "${productName}",
+      "uninstallDisplayName": "${productName}",
+      "createDesktopShortcut": "always"
+    }
   }
 }

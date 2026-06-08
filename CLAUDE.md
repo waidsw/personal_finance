@@ -144,6 +144,15 @@ docs/          spec、mockups、ADR
 - `pnpm format` —— Prettier 全量格式化
 - `pnpm db:generate` —— drizzle-kit generate（schema 改后跑这条产新迁移）
 - `pnpm build` —— electron-vite build（不打包，仅产物输出到 out/）
+- `pnpm build:mac` —— 出 macOS 包（.app + .dmg + zip，输出到 dist/）
+- `pnpm build:win` —— 出 Windows 包（.exe）
+
+### 打包配置约定（重要）
+
+- **electron-builder 配置只有一处**：`package.json` 的 `build` 字段。曾经并存的 `electron-builder.yml`（脚手架默认、缺 `extraResources` 迁移文件打包）已删除，避免双配置歧义。改打包行为只改 `package.json#build`。
+- **迁移文件靠 `extraResources` 打入包**（`drizzle/migrations → drizzle/migrations`），`src/main/db/migrate.ts` 启动时从 `process.resourcesPath/drizzle/migrations` 读，**动这块别删 extraResources**，否则装包后首启崩。
+- **`build:mac` 会先跑 `scripts/prepare-dmgbuild.sh`**：`.npmrc` 的 `electron_mirror` 会经 `@electron/get` 泄漏到 dmg-builder bundle 下载并 404，脚本预拉该 bundle 到 `build/.dmgbuild/`（已 gitignore），再用 `CUSTOM_DMGBUILD_PATH` 让 electron-builder 跳过下载。electron-builder 升级后需同步脚本里的 `dmg-builder@x.y.z` 版本与 SHA-256。
+- 当前签名为 **ad-hoc、未公证**，仅供本机/内部使用；对外分发需配 Apple Developer ID 证书 + notarization（`mac.notarize`）。默认只出 host 架构，跨架构（Intel/universal）需显式指定。
 
 ## 提交规范
 
